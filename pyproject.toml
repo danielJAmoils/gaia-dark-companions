@@ -1,0 +1,9 @@
+[project]
+name = "gaiadc"
+version = "0.1.0"
+description = "Ranking Gaia DR3 astrometric orbits for dark-companion candidates; frozen before DR4."
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
