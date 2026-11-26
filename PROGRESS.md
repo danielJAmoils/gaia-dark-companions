@@ -39,7 +39,22 @@ and why, and the next steps.
   sources (3509370326763016704, sig 76; 6281177228434199296, sig 24) above
   BH2 and BH1. The tail model ranks BH2/BH1 above them.
 
+### Overfitting / model-type check (labels_v2 CV, 5x30)
+- significance 0.950; primary GBT 0.949; monotone GBT 0.948; heavily
+  regularised GBT 0.938; logistic(log sig) 0.950; logistic(+gof_resid)
+  0.958; logistic(+gof_resid+log_aen_over_a0) 0.963 +/- 0.024.
+- Primary permutation importance: significance 0.167, next 0.010, so
+  the primary is essentially significance and its extra splits fit noise.
+- The 3-feature logistic was chosen post hoc (after CV), so it can't be
+  primary; proposed as a disclosed post-hoc secondary score.
+- Simon+2026 scope (quoted): cut intended "for objects selected from the
+  extreme tails ... (or perhaps more generally if one prefers to
+  prioritize sample purity over completeness)". In the tail it is
+  fine (0.88); the "more generally" extension fails for bright stars
+  (0.59 on SBX) because GoF is inflated at G < 13.
+
 ### DECISION NEEDED (user)
+- Add the 3-feature logistic as a post-hoc secondary score? (Claude: yes.)
 - Which score drives `candidate_score` (secondary test, compact-object
   tail)? Options: (a) keep the primary (rule-consistent); (b) tail model
   (domain-matched; must be disclosed as chosen after seeing the in-bin
