@@ -1,0 +1,114 @@
+# Preregistration: predicting which Gaia DR3 astrometric orbits Gaia DR4 will confirm
+
+**Author:** Daniel Amoils (Princeton University)
+**Status:** DRAFT. Becomes binding at the freeze commit, which must precede the Gaia DR4 release (2 December 2026).
+**Frozen predictions:** `predictions/dr3_frozen.csv`, SHA-256 `<filled in at freeze>`, git commit `<filled in at freeze>`.
+
+---
+
+## 1. Question
+
+Gaia DR3 published 168,065 astrometric two-body orbits (`gaiadr3.nss_two_body_orbit`, `nss_solution_type` in {`Orbital`, `AstroSpectroSB1`}). Spectroscopic follow-up of the high-mass-function tail showed that a large fraction are wrong. For example, El-Badry et al. (2026, arXiv:2608.06453) report that about 60% of astrometric compact-object candidates have reliable orbits. Simon et al. (2026, arXiv:2603.20371) find that every DR3 candidate with M2 > 2 Msun other than Gaia BH1, BH2 and NS1 has an incorrect orbit.
+
+**We ask:** how well do DR3-only vetting methods predict which DR3 orbits are reproduced by Gaia DR4 (66 months of data versus 34)? We freeze per-source scores from several methods before DR4 exists, then score all of them identically.
+
+Halbwachs et al. (2023) anticipate this test. False orbits produced by the scanning law "should be different in the following data releases, as the precession spin has been reversed during the last 6 months of observations that will be part of the DR4".
+
+## 2. Data used for the predictions (all public before DR4)
+
+- **Gaia DR3** `nss_two_body_orbit` joined to `gaia_source`, retrieved 25 Nov 2026 from the ARI Heidelberg TAP mirror (the ESA archive was offline for DR4 preparation). Row counts were validated against the solution-type totals.
+- **Gaia DR2** `gaia_source` proper motions, matched by identical `source_id` and verified by position and G. The official `dr2_neighbourhood` table is used for the remainder.
+- **Labels** (`labels/labels_v1.csv`): 41 confirmed and 30 refuted DR3 orbits.
+  - Main source: El-Badry et al. 2026 machine-readable Tables 3, 4 and 7.
+  - Additional hand-entered labels, each quoted in `src/gaiadc/labels.py`: El-Badry et al. 2023a, 2024; Simon et al. 2026.
+- **Main-sequence relation:** Pecaut & Mamajek dwarf table, v2022.04.16.
+
+## 3. Frozen scores (columns of `dr3_frozen.csv`)
+
+| Column | Role | Definition |
+|---|---|---|
+| `score_primary` | **PRIMARY** | Gradient-boosted trees (scikit-learn `HistGradientBoostingClassifier`, depth 2, 150 iterations, learning rate 0.05, min leaf 5, L2 1.0, seed 0). Trained on the 69 non-vetoed labels using 22 quality, photometric and RV-consistency features (`gaiadc.model.RELIABILITY_FEATURES` minus the v2 features). **No companion-mass information**: f_M, M2, AMRF, M1 and a0 are excluded (Sect. 6). For labelled sources the value is out-of-fold. |
+| `score_gbt_v2` | secondary | Same model plus five failure-mode features (Sect. 5) |
+| `score_significance` | benchmark | DR3 `significance` (a0 / sigma_a0) |
+| `score_simon_cut` | benchmark | 1 if significance >= 10 and goodness_of_fit <= 4 (Simon et al. 2026) |
+| `veto_implausible` | rule | f_M > 50 Msun. M2 >= f_M for any dark companion, and the most massive known Galactic stellar black hole is Gaia BH3 (32.70 ± 0.82 Msun; Panuzzo et al. 2024). Vetoed sources have `score_primary` = 0. |
+| `hyp_*` | hypotheses | Failure-mode features (Sect. 5) |
+| `candidate_score`, `candidate_rank`, `candidate_rank_in_bin` | secondary test | `score_primary` for non-vetoed sources with DR3 m2_dark >= 1.4 Msun, ranked overall and within mass bins (<1.4, 1.4-2, 2-3, >=3 Msun) |
+| `subset` | named sets | `labelled` (71) and `unresolved` (24, Sect. 8) |
+| `in_primary_analysis` | | False for every source in `labels_v1.csv`, since the model was trained on them |
+
+Cross-validation of the primary model (5-fold × 50 repeats, n = 69) gave AUC 0.90 ± 0.08. Significance alone gave 0.88 ± 0.09 and the Simon cut 0.88 ± 0.08. The Simon cut was tuned on overlapping sources, so its CV value is optimistic.
+
+## 4. DR4 outcome definitions (fixed now)
+
+**Matching DR3 to DR4.** Use the official DR4↔DR3 cross-match table if DR4 provides one. Otherwise match by identical `source_id`, verified by position (propagated with proper motion) and |ΔG| < 0.5 mag.
+
+**Primary outcome Y (DR3 orbit confirmed),** defined for each source with a DR4 counterpart:
+- **Y = 1** if DR4 has a two-body orbital solution with
+  |P4 − P3| / √(σP3² + σP4²) < 3 **and** |a0,4 − a0,3| / √(σa3² + σa4²) < 3.
+  Here a0 is computed from the Thiele-Innes constants and σa0 = a0 / significance.
+- **Y = 0** if DR4 has an orbit failing either condition, **or** has no orbital solution for the matched source.
+- **Excluded** if there is no DR4 counterpart.
+
+**Assumption:** DR4 orbits use the DR3 column names. If not, only the column mapping (`score_dr4.DR4_COLUMNS`) changes, and the change will be reported.
+
+**Secondary outcome Y2 (dark companion survives),** on sources with DR3 m2_dark >= 1.4 Msun: Y2 = 1 if Y = 1 **and** the DR4 orbit implies m2_dark >= 1.4 Msun. The implied mass uses the same frozen primary-mass method (Mamajek main sequence, DR4 orbital parallax).
+
+**Sensitivity analyses:**
+- consistency at 2σ and 5σ;
+- sources with no DR4 orbit excluded instead of counted as Y = 0.
+
+## 5. Analysis plan and hypotheses
+
+All analyses use `in_primary_analysis == True` unless stated otherwise. The code is `src/gaiadc/score_dr4.py`, committed before DR4 and tested on synthetic data.
+
+**Primary metric:** ROC AUC of `score_primary` for Y, with a 95% bootstrap CI (2000 resamples).
+
+**Primary comparisons:** paired-bootstrap AUC differences of `score_primary` minus `score_significance`, and minus `score_simon_cut`.
+- **Our stated expectation (from CV):** the difference versus significance is small (|ΔAUC| < 0.03).
+- We will report the result whatever its sign.
+
+**Also reported:**
+- AUC per DR3 mass bin;
+- confirmed fraction among the top 50, 100, 500 and 1000 by each score;
+- the same metrics for `score_gbt_v2`;
+- all metrics restricted to the labelled subset, reported separately.
+
+**Failure-mode hypotheses** (direction stated in advance; Holm–Bonferroni across H2–H9):
+
+| ID | Feature | Mechanism | Predicted direction |
+|---|---|---|---|
+| H2 | `hyp_log_aen_over_a0` | A real orbit leaves matching excess noise in the single-star fit (cf. Holl et al. 2023a; Simon et al. 2026) | higher → more often confirmed |
+| H3 | `hyp_gof_resid` | Fit quality relative to stars of the same G (raw GoF is inflated for G < 13) | higher → less often confirmed |
+| H4 | `hyp_log_crowd_p` | Sky-and-period clustering from scanning-law aliasing (Halbwachs et al. 2023; Holl et al. 2023b) | higher → less often confirmed |
+| H5 | `hyp_log_rv_ratio` | Gaia RV spread compared with the predicted 2K (bright stars only) | closer to 0 (higher) → more often confirmed |
+| H6 | `hyp_dr2_dchi2` | The DR3 orbit predicts the DR2−DR3 proper-motion shift | higher → more often confirmed |
+| H7 | `hyp_ipd_align` | A blend-induced orbit aligns with the image elongation (Lindegren et al. 2021; Holl et al. 2023b) | `<direction fixed before freeze, from the population distribution>` |
+| H8 | `hyp_plx_consistency` | Orbital vs single-star parallax | exploratory, two-sided |
+| H9 | `hyp_dist_1yr_dex` | Coupling with the 1-yr parallax motion | lower → less often confirmed |
+
+**Secondary test:** AUC of `candidate_score` for Y2, and precision among the top 50 by `candidate_rank`.
+
+## 6. Design decisions and why
+
+- **No mass in the reliability model.** All labels come from the extreme-M2 tail, where larger M2 means more often spurious. Adding mass features did not change CV AUC (0.895 vs 0.901). It did lower the out-of-fold P(reliable) of Gaia BH1 from 0.69 to 0.35 and of BH2 from 0.84 to 0.59. Mass enters only through the explicit veto and the mass bins.
+- **One primary model, specified before the failure-mode features were explored.** This avoids choosing among variants after seeing DR4.
+
+## 7. Known limitations
+
+- DR4 includes DR3's 34 months, so DR4 is not fully independent of DR3. Persistent systematics (for example a stable blend) could "confirm" a spurious orbit.
+- "Not confirmed" mixes genuinely spurious solutions with real binaries whose DR3 parameters were wrong. Simon et al. find about 75% of refuted candidates are real binaries.
+- The labels are few (69) and selected from the extreme tail, so scores for the bulk of the catalogue are extrapolations. Measuring how well they extrapolate is part of the purpose of this test.
+- The DR2−DR3 forward model assumes uniform random visit times, because DR3 epoch data are not public.
+
+## 8. Named subset: unresolved candidates (24)
+
+These have no decisive published follow-up:
+- the 12 El-Badry et al. 2026 Table 7 sources excluded from our labels (no or incomplete follow-up, conflicting notes, possible EB, sdB primary, SB2);
+- 12 El-Badry et al. 2024 neutron-star candidates not in Table 7 ("fainter than G = 15" or follow-up incomplete).
+
+Their frozen scores are rows with `subset == "unresolved"` in `dr3_frozen.csv`. Results for these will be reported individually.
+
+## 9. Deviations
+
+Any deviation from this plan, such as a DR4 schema change or a matching problem, will be reported explicitly alongside the preregistered analysis. Analyses not listed here will be labelled exploratory.
