@@ -188,3 +188,64 @@ No paper was found that trains an ML classifier on DR3 Orbital/AstroSpectroSB1 s
 - Lam C. Y., Simon J. D., El-Badry K. 2025, arXiv:2510.17746: metal-poor BH search, ~900 candidates, single-epoch RVs.
 - Kinnion A., Andrews J. J., Kasdagli E. 2026, arXiv:2611.05536: compact-object candidates from Accel9 solutions. [abs only]
 - Shariat C. et al. 2026, arXiv:2610.00454: 27 Gaia NS candidates; forecasts ~300-650 in DR4. [abs only]
+
+
+---
+
+## Novelty check: orbit-vetting ideas (2026-11-25)
+
+The same rules apply as above: **[PDF]** means the fact was read in text extracted from the PDF, and **[abs]** means it was read on the arXiv abstract page only. Three new PDFs were added: Holl2023_scanangle_spurious, An2025_NSSvalidation and Beck2023_seismicTBO. Arenou2023, Holl2023_orbitMCMC, Halbwachs2023 and ElBadry2024_gaiamock (already in this folder) were re-read for the quotes below.
+
+### Holl B., Fabricius C., Portell J., Lindegren L., et al. 2023, A&A 674, A25. "Gaia Data Release 3: Gaia scan-angle-dependent signals and spurious periods"
+arXiv:2212.11971 (https://arxiv.org/abs/2212.11971). PDF: Holl2023_scanangle_spurious.pdf. (The journal reference is taken from the gaiamock reference list.)
+- This is the DPAC paper on why spurious periods arise. Biases in the image parameters of partially resolved pairs and galaxy cores depend on scan angle. The scanning law turns those biases into specific spurious periods, centred on 365.25/P = m*5.8 + n.
+- It shows the **sky distributions** of the spurious period peaks, both observed and simulated, using an *unpublished* all-sky stochastic sample of 1.8 million orbits (Sect. 5.4, App. C). Irregular scan sampling at |beta| < 45 deg (ecliptic latitude) is what concentrates them. This is the closest prior art for idea 3, the sky/period crowding check.
+- [PDF, abstract] "These biases are a function of the time-dependent scan direction of the instrument and thus can introduce scan-angle-dependent signals". [PDF, Sect. 5.4.2] "the vast majority of observed astrometric spurious orbital periods is due to close pairs with a fixed position angle on the sky." [PDF, Sect. 6] Diagnostics for astrometric time series "will be used in Gaia DR4 processing".
+- What the paper does **not** do: it does not compare an orbit's fitted orientation (Omega, or the photocentre-ellipse position angle) with the `scan_direction_mean_k*` fields of `gaia_source`. Its orientation diagnostic is `ipd_gof_harmonic_phase` compared with the position angle of the pair.
+
+### Gaia Collaboration, Arenou F. et al. 2023 (already listed in Section A): new quotes on orbit vetting
+- **Sect. 4.1, cos i / omega / Omega (idea 6, done):** [PDF] "Under the assumption that the orbits of binary systems are randomly oriented, we can infer the expected distributions in the geometric elements ... we expect to recover uniform distributions in cos i, omega, and Omega." For Orbital solutions, "there is a strong modulation in cos i", and also "a smooth modulation of the omega distribution with a single minimum at omega = 90 and a bimodal modulation of the Omega distribution with minima at Omega = 90 and 270". The paper attributes these features to noise bias in the Thiele-Innes fit and to the a0-significance threshold (App. D). It does not attribute them to spurious solutions. Within 200 pc the observed distribution follows the detection-efficiency model. This is a population-level test only; no per-source score is built from it.
+- **Sect. 4.2, Hipparcos-Gaia PMa versus NSS (idea 1, related):** the NSS catalogue was cross-matched with the PMa catalogue of Kervella et al. (2022): "5 416 stars with Orbital, AstroSpectroSB1 or OrbitalTargetedSearch* orbital solutions". About two-thirds of Orbital (62.8%) and AstroSpectroSB1 (66.5%) Hipparcos stars have PMa S/N > 3 (Fig. 14). Fig. 15 compares Hip-DR2 with Hip-EDR3 PMa S/N and notes "the stronger time smearing of the astrometric signal by the integration window in the Gaia DR3 compared to that of the DR2". This is a check of completeness and detection rates. **No per-orbit forward prediction of the PMa or of the DR2-DR3 proper-motion difference was made.**
+- [PDF, Sect. 2] "Short periods with large ruwe (e.g. > 1.4) are frequently suspect" (this sentence is about SB1 solutions).
+
+### Holl B. et al. 2023 (already listed in Section A): AGIS excess noise versus orbit
+- [PDF, Sect. 6.2.3] "A crude, but generally effective indicator of improved modelling is to compare the excess noise level between the 5-parameter AGIS solution and Keplerian orbit solution". It also finds "typically the semi-major axis is about half the AGIS excess noise". This was done only for the OrbitalAlternative/exoplanet-pipeline sample (Fig. 17), as a verification plot rather than a per-source veto. **This is partial prior art for idea 4.**
+- [PDF, Sect. 6.2.4] The period-eccentricity diagram shows period aliases at 1 yr, 6 months, 63 d and their harmonics.
+
+### Halbwachs J.-L. et al. 2023 (already listed in Section A): eccentricity-period envelope
+- [PDF, Sect. 5] After post-processing, "very few orbits have eccentricities beyond the 10-day circularisation limit, calculated according to Halbwachs, Mayor & Udry (2005)". The caption of Fig. 3e says "the black curve is the maximum eccentricity assuming that the periods shorter than 10 days are circularized". This was used as a validation plot for the catalogue as a whole, not as a per-source flag. **It is partial prior art for idea 5.**
+- [PDF, Discussion] "if VIMFs receive an orbital solution, the inclination of the solution must be 90 degrees, and the distribution of inclinations does not show an excess for this value". This is a population-level inclination diagnostic for one specific contaminant (variability-induced movers).
+
+### El-Badry K. et al. 2024, gaiamock (already listed in Section D): RUWE versus a0
+- [PDF, Fig. 8 caption] It compares "Photocenter semi-major axis, a0, and RUWE ... for the DR3 astrometric binary catalog (blue) and the mock catalog (violet)". "The scatter in RUWE at fixed a0 is driven primarily by scatter in eccentricity and inclination." This validates the noise model **at the population level**; it is not a per-source consistency test. [PDF, Sect. 5.2] It also notes the approach "advocated by Holl et al. (2023b)" of filtering solutions whose AL displacements are well fit by a sinusoid in scan angle, which needs epoch data.
+
+### An Q., Brandt T. D., Brandt G. M., Venner A. 2025, ApJS (accepted). "Orbits and Masses for 156 Companions from Combined Astrometry and Radial Velocities, and A Validation of Gaia Non-Single Star Solutions"
+arXiv:2508.08374 (https://arxiv.org/abs/2508.08374). PDF: An2025_NSSvalidation.pdf.
+- The authors fit RV + Hipparcos-Gaia (HGCA) orbits with orvara and use them to predict the DR3 Acceleration7/9 terms. The median offset is 1.85 sigma. Three systems have DR3 two-body orbits, and [abs] "all three Gaia solutions are spurious". [PDF, Sect. 4] "We caution researchers to critically assess Gaia DR3 orbital solutions, particularly for binaries with long periods". This is per-object validation for a few Hipparcos stars using external RVs. It is **not** a DR2-DR3 proper-motion test.
+
+### An Q., Brandt T. D. 2026. "Validating Gaia DR3 Astrometric Accelerations with Close Visual Binaries"
+arXiv:2611.28969 (https://arxiv.org/abs/2611.28969), 21 Nov 2026. No PDF. [abs] The authors cross-match DR3 *acceleration* solutions with WDS. 11 of 13 testable systems are consistent, and 77% of accelerations point within 45 deg of the companion axis. This covers acceleration solutions, not orbits.
+
+### Thompson W. et al. 2026 (submitted to AJ). "Detecting and Characterizing Companions with a Calibrated Gaia DR2, DR3, and Hipparcos Catalog (G23H)"
+arXiv:2602.00235 (https://arxiv.org/abs/2602.00235). No PDF. [abs] The authors calibrate DR2 proper motions and DR3-DR2 scaled position differences onto the DR3 frame, then model them jointly in Octofitter, marginalising over unpublished epochs. **This is the closest infrastructure for idea 1.** The abstract describes validation against orb6 and exoplanet-archive orbits; it does **not** say that DR3 NSS orbits were tested (not found in the abstract; full text not read).
+
+### Nagarajan P., El-Badry K. 2024, PASP. "Validation of Gaia DR3 orbital and acceleration solutions with hierarchical triples"
+arXiv:2407.16760 (https://arxiv.org/abs/2407.16760); DOI 10.1088/1538-3873/ad7981. No PDF. [abs] The sample is 14,791 wide pairs in which one component has an NSS orbital or acceleration solution. The tertiary's parallax is used to calibrate the parallax errors of the NSS solutions: "parallax uncertainties of orbital solutions are typically underestimated by a factor of 1.3". This is an external astrometric-consistency test, and it is relevant to the parallax half of idea 1.
+
+### Beck P. G. et al., A&A (accepted; year/volume/page **UNVERIFIED**; arXiv v3 Nov 2023). "Constraining stellar and orbital co-evolution through ensemble seismology of solar-like oscillators in binary systems"
+arXiv:2307.10812 (https://arxiv.org/abs/2307.10812). PDF: Beck2023_seismicTBO.pdf.
+- The authors cross-match the DR3 two-body-orbit catalogue (all types) with Kepler/TESS oscillators and use asteroseismic radii. [PDF, Sect. 3.3] "A few systems fall below the Roche-lobe limit ... they would have an orbital trajectory inside or very close to the giant. While these systems, on average, have a lower ruwe value, this parameter is insufficient to identify these problematic systems ... we list these systems in the paper but flag them as unreliable". [PDF, Sect. 4] Eccentric systems above the critical circularisation function "are very likely unphysical and originate from significantly underestimated orbital periods in the TBO".
+- **This is prior art for idea 5 (Roche limit and tidal circularisation used to flag unphysical DR3 orbits)**, but only for about 950 oscillating stars with seismic R, and with no distinction by solution type.
+
+### Shahaf S. et al. 2024 (already listed in Section C)
+- [PDF, Fig. 8] It shows "an upper envelope that corresponds to periastron distance of 100 R" (R = solar radii) in the period-eccentricity plane. This is used to interpret WD binary evolution, not to veto orbits.
+
+### ESA known issue (2024-05-27 update): "NSS: False-positive astrometric binary solutions"
+https://cosmos.esa.int/web/gaia/home/-/asset_publisher/wEXKCCPdRxv0/content/2024-05-27-update-to-gaia-dr3-known-issue-nss-false-positive-astrometric-binary-solutions-
+- A software bug was found during DR4 validation. It produced false-positive orbits for four sources: 4698424845771339520, 5765846127180770432, 522135261462534528 and 1712614124767394816. These are additional refuted labels.
+
+### Searches with no direct hit
+- **Idea 1:** no paper was found that forward-models a DR3 orbit over the DR2 and DR3 windows to predict delta-mu(DR2-DR3) and test the orbit. Searches run: "Gaia DR2 DR3 proper motion difference validate astrometric orbit non-single star"; "Hipparcos-Gaia proper motion anomaly confirm Gaia DR3 astrometric orbital solutions"; "Gaia DR2 EDR3 proper motion change binaries orbital motion predicted photocentre"; "Gaia DR3 orbit predicts DR2 proper motion offset test".
+- **Idea 2:** no paper was found that compares orbit orientation with `scan_direction_mean_k*`/`scan_direction_strength_k*`. Searches run: "spurious Gaia orbital solutions scan direction alignment scanning law orientation photocentre orbit"; "scan_direction_mean Gaia orbit spurious"; "position angle of ascending node aligned with scan direction spurious orbits ipd_gof_harmonic_phase". I also grepped the full text of Holl 2023b, Arenou 2023, Halbwachs 2023, Holl 2023a and gaiamock.
+- **Idea 3:** no per-source "local same-period crowding" feature on the published catalogue was found. Searches run: "Gaia DR3 astrometric orbits spurious periods sky distribution clustering same period neighbouring sources".
+- **Idea 4:** no per-source RUWE/AEN-expected-from-(a0, P, e, i) consistency veto for NSS orbits was found. Searches run: "Gaia DR3 astrometric orbit RUWE predicted from orbit consistency test spurious solutions Penoyre"; "Penoyre Belokurov Binary deviations from single object astrometry"; an arXiv API author query for Penoyre.

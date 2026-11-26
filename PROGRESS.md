@@ -182,6 +182,35 @@ and why, and the next steps.
     distinguish them). v2 lowers BH1/BH2 OOF scores (0.57 / 0.60 vs
     0.69 / 0.84).
 
+- **User decision:** the PRIMARY frozen model is v1 GBT (quality only).
+  Secondary, also frozen: v2 GBT, significance alone, the Simon+2026 cut.
+  Each failure-mode feature becomes a named, direction-stated hypothesis.
+- Quick checks:
+  - periastron / R1 (radius from Stefan-Boltzmann, calibrated on the
+    Mamajek table; BH1 0.99 Rsun, BH2 6.6 Rsun): only 10 sources < 2 R1.
+    Kept as a sanity veto at most.
+  - cos i distribution: strongly non-uniform, but ALREADY KNOWN (Arenou+2023
+    Sect. 4.1, "strong modulation in cos i", attributed to Thiele-Innes
+    noise bias plus the significance cut). Not used as a feature.
+- **Novelty check (agent; quotes in papers/REFERENCES.md, key ones verified
+  by hand):**
+  - Orbit orientation vs scan direction: NOT FOUND in the literature.
+    Holl+2023b attributes spurious orbits to close pairs "with a fixed
+    position angle on the sky" but never compares the orbit angle with
+    scan_direction_mean_k*. This is the most clearly new idea.
+  - Per-source DR2 vs DR3 forward model of the orbit's proper-motion
+    shift: not found (related: Arenou+2023 PMa completeness check;
+    An+2025; Thompson+2026 G23H).
+  - Sky-period crowding and AEN-vs-a0: per-source versions look new, but
+    they extend Holl+2023a/b and gaiamock, which must be cited.
+  - Periastron/Roche: partially done (Beck+2023, seismic subsample).
+  - The agent reported 4 ESA "known issue" false orbits; none of the IDs
+    are in our Orbital/ASB1 table, so they are not used (unverified).
+- External data options were discussed (DR2, variability/VIM, survey
+  RVs, HGCA, SED/UV/X-ray). The proposal is DR2-DR3 + scan direction +
+  variability before the freeze, if done by 28 Nov; otherwise drop them.
+  Awaiting user go-ahead.
+
 ### Next
 - Milestone 7. Define the DR4 scoring rules precisely (cross-match,
   "consistent orbit", missing sources, primary/secondary metrics), then
