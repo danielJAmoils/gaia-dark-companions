@@ -82,11 +82,16 @@ All analyses use `in_primary_analysis == True` unless stated otherwise. The code
 | H3 | `hyp_gof_resid` | Fit quality relative to stars of the same G (raw GoF is inflated for G < 13) | higher → less often confirmed |
 | H4 | `hyp_log_crowd_p` | Sky-and-period clustering from scanning-law aliasing (Halbwachs et al. 2023; Holl et al. 2023b) | higher → less often confirmed |
 | H5 | `hyp_log_rv_ratio` | Gaia RV spread compared with the predicted 2K (bright stars only) | closer to 0 (higher) → more often confirmed |
-| H7 | `hyp_ipd_align` | A blend-induced orbit aligns with the image elongation (Lindegren et al. 2021; Holl et al. 2023b) | `<direction fixed before freeze, from the population distribution>` |
+| H7 | `hyp_ipd_align` | A blend-induced orbit aligns with the image elongation (Lindegren et al. 2021; Holl et al. 2023b); `hyp_ipd_align` = cos 2(PA_orbit − `ipd_gof_harmonic_phase`) | higher → less often confirmed. The direction was chosen from the mechanism and the population, not the labels: mean +0.014 ± 0.003 at amplitude 0.02–0.05. A **small** effect is expected, because DR3 orbit inputs were already restricted to `ipd_gof_harmonic_amplitude` < 0.1 (Arenou et al. 2023). |
 | H8 | `hyp_plx_consistency` | Orbital vs single-star parallax | exploratory, two-sided |
 | H9 | `hyp_dist_1yr_dex` | Coupling with the 1-yr parallax motion | lower → less often confirmed |
 
 **Secondary test:** AUC of `candidate_score` for Y2, and precision among the top 50 by `candidate_rank`.
+
+**Exploratory columns** (frozen, but not in the hypothesis set and not corrected for multiplicity):
+- `expl_dr2_dchi2`: the DR2–DR3 proper-motion check. Uncalibrated, with a provisional 0.1 mas/yr floor. Not independent of DR3 (Sect. 5).
+- `expl_is_variable`: `phot_variable_flag` = VARIABLE (variability-induced motion).
+- `expl_is_ecl`: Gaia variability class ECL. An eclipse implies a luminous companion or an inner binary, so these are expected to fail Y2 more often.
 
 ## 6. Design decisions and why
 

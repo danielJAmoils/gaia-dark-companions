@@ -15,6 +15,7 @@ score_gbt_v2     : v2 GBT (adds failure-mode features). Secondary.
 score_significance, score_simon_cut : benchmarks.
 hyp_*            : failure-mode features frozen as stated hypotheses (see
                    PREREGISTRATION.md for the predicted direction of each).
+expl_*           : exploratory columns (DR2-DR3 check, variability, ECL).
 candidate_score  : score_primary for non-vetoed sources with m2_dark >= 1.4,
                    else empty; candidate_rank = descending rank of it;
                    candidate_rank_in_bin = the same rank within each mass bin.
@@ -37,7 +38,8 @@ from gaiadc.paths import INTERIM_DIR, PREDICTIONS_DIR, REPO_ROOT
 FROZEN_FILE = PREDICTIONS_DIR / "dr3_frozen.csv"
 V2_ONLY = ["log_crowd_p", "dist_1yr_dex", "gof_resid", "log_aen_over_a0", "plx_consistency"]
 HYPOTHESIS_FEATURES = ["log_aen_over_a0", "gof_resid", "log_crowd_p", "plx_consistency",
-                       "dist_1yr_dex", "log_rv_ratio", "dr2_dchi2", "ipd_align"]
+                       "dist_1yr_dex", "log_rv_ratio", "ipd_align"]
+EXPLORATORY_FEATURES = ["dr2_dchi2", "is_variable", "is_ecl"]   # frozen, not in the Holm set
 
 # Unresolved candidates named in the preregistration (not labelled; see PROGRESS.md):
 #  - El-Badry+2026 Table 7 sources excluded from labels (orbit_ok NaN in labels_v1.csv)
@@ -88,6 +90,8 @@ def build_frozen(d: pd.DataFrame, F: pd.DataFrame, labels: pd.DataFrame) -> pd.D
     out["score_simon_cut"] = M.simon_cut(d).astype(int)
     for h in HYPOTHESIS_FEATURES:
         out[f"hyp_{h}"] = X[h].values if h in X else np.nan
+    for h in EXPLORATORY_FEATURES:
+        out[f"expl_{h}"] = X[h].values if h in X else np.nan
     cand = out.score_primary.where((out.m2_dark >= 1.4) & ~out.veto_implausible)
     out["candidate_score"] = cand
     out["candidate_rank"] = cand.rank(ascending=False, method="first")
