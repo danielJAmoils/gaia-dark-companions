@@ -58,16 +58,16 @@ Halbwachs et al. (2023) anticipate this test. False orbits produced by the scann
 
 ## 4. DR4 outcome definitions (fixed now)
 
-**Matching DR3 to DR4.** Use the official DR4↔DR3 cross-match table if DR4 provides one. Otherwise match by identical `source_id`, verified by position (propagated with proper motion) and |ΔG| < 0.5 mag.
+**Matching DR3 to DR4.** Use the DR4 table `gaiadr4.dr3_neighbourhood`, which is listed in the draft DR4 data model (June 2026). The draft warns that users "must not simply extract the record from DR4 having the same source identifier". For each DR3 source, take the closest counterpart with |magnitude_difference| < 0.5 mag; no DR4 source is assigned to two DR3 sources (the closest wins).
 
 **Primary outcome Y (DR3 orbit confirmed),** defined for each source with a DR4 counterpart:
 - **Y = 1** if DR4 has a two-body orbital solution with
   |P4 − P3| / √(σP3² + σP4²) < 3 **and** |a0,4 − a0,3| / √(σa3² + σa4²) < 3.
-  Here a0 is computed from the Thiele-Innes constants and σa0 = a0 / significance.
+  DR3 side: a0 is computed from the Thiele-Innes constants, with σa0 = a0 / significance (the DR3 definition of significance for astrometric orbits). DR4 side: a0 and σa0 are the published `semi_major_axis` and `semi_major_axis_error`. The DR4 draft defines significance for AstroSpectroSB1 "before the uncertainties are corrected", so a0/significance is not used for DR4. A DR4 orbit is any `nss_two_body_orbit` solution with Thiele-Innes constants (an astrometric component); if a source has several, the one with the highest significance is used.
 - **Y = 0** if DR4 has an orbit failing either condition, **or** has no orbital solution for the matched source.
 - **Excluded** if there is no DR4 counterpart.
 
-**Assumption:** DR4 orbits use the DR3 column names. If not, only the column mapping (`score_dr4.DR4_COLUMNS`) changes, and the change will be reported.
+**DR4 schema:** column names follow the draft DR4 data model (June 2026): `solution_type`, `gof`, `semi_major_axis(_error)`, `a/b/f/g_thiele_innes`, `period(_error)`, `significance`. If the final release differs, only `score_dr4.DR4_COLUMNS` and the table names in `dr4_runner.py` change, and the change will be reported. The full pipeline was rehearsed with DR3 posing as DR4: identical orbits gave 0 failures; corrupting 30% of periods and deleting 10% of orbits gave 35.4% not confirmed (≈37% expected).
 
 **Secondary outcome Y2 (dark companion survives),** on sources with DR3 m2_dark >= 1.4 Msun: Y2 = 1 if Y = 1 **and** the DR4 orbit implies m2_dark >= 1.4 Msun. The implied mass uses the same frozen primary-mass method (Mamajek main sequence, DR4 orbital parallax).
 
