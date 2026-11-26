@@ -647,3 +647,32 @@ and why, and the next steps.
   candidate (Muller-Horn MS, M2_fit 3.0, P_fit 82 d).
   Implication: the 2021 time-averaged spectrum mixes flare and quiescence. A clean test splits the flare from
   quiescence, which needs the event files (ODF/PPS EVLI), not just the PPS spectra. Prior for "active star" is now very high.
+
+### XSPEC results, 3397077345955454080 (scripts/xspec_fit_3397.py; logs data/interim/xspec_3397_run_*.log)
+- Setup notes: HEASoft 6.37 no longer ships the model data. AtomDB apec v3.1.3 was fetched with
+  `ftgetmodeldata modelname=apec modelversion=latest` into data/external/xspec_modeldata (1.3 GB, gitignored)
+  and mounted read-only at /opt/heasoft/spectral/modelData. Each model runs in its own container process
+  (XSPEC state carried over between models and broke the fits). Image: 7.8 GB on disk.
+- Results (W-stat, 6 spectra, 0.3-8 keV):
+    PL      C 1077.8/1181  AIC 1095.8  Gamma 3.45 (2019) / 3.07 (2021), nH 3.1e21: too soft for accretion
+    1T      C 1097.0/1180  AIC 1117.0  kT 0.90 -> 1.27 keV (heats in the flare), Z 0.08
+    2T      C 1044.2/1176  AIC 1072.2  kT1 0.77 / 0.98 keV; kT2 pegged at the 10 keV upper bound
+    1T+PL   C 1040.6/1176  AIC 1068.6  kT 0.81 / 0.99 keV + hard PL, Gamma ~0 (2019, pegged) / 0.88 +0.56 -0.64 (2021)
+  nH ~1e21 in the thermal fits; abundance Z ~0.07-0.10 solar (low, like active-star coronae).
+  L_X(0.5-8, unabsorbed, d = 270 pc) = 5e29 (2019) and 2.9e30 erg/s (2021); log Lx/Lbol ~ -3.9 / -3.1
+  (L_bol ~ 1 Lsun assumed from M_G ~ 4.3).
+- The HARD EXCESS IS REAL, not background: net 4-8 keV counts (scaled background subtracted) are
+  2021 pn/M1/M2 = 25/15/18 (3.2-3.7 sigma each); 2019 pn 17 (2.7 sigma), MOS ~1 sigma.
+  1T -> 1T+PL: Delta C = 56 for 4 extra parameters.
+- The XSPEC goodness value (0% for all models) is the fraction of 500 simulations with statistic < data:
+  the data fit better than every simulation, a known effect of 1-count grouping with W-stat.
+  It does not discriminate between models; model choice uses Delta C / AIC.
+- Interpretation: a ~0.8-1 keV coronal plasma plus a hard component (very hot, >5 keV, OR a flat PL).
+  The soft part, low Z, heating during the flare, Lx/Lbol and the STONKS flare all fit an active star.
+  The hard tail is most simply hot flare plasma (big stellar flares reach 5-10 keV). A Gamma < 1 PL is
+  NOT typical of quiescent BH accretion (Gamma ~2). It is unexplained in the quieter 2019 epoch (marginal, 2.7 sigma).
+  Discriminating tests: (1) time-resolved spectra from event lists: is the hard tail confined to the
+  2021 flare? (2) Fe XXV 6.7 keV line: not testable with ~60 net counts at 4-8 keV.
+- Bug noted in the earlier no-HEASoft fitter (xmm_fit.py): its background scaling used the BACKSCAL ratio
+  only, without the EXPOSURE ratio. Those earlier numbers are superseded by XSPEC.
+- Figure: figures/xspec_3397_pn.png.

@@ -49,6 +49,8 @@ SPECTRA = [  # (label, epoch, src, bkg, arf, rmf)
      f"{EXT}/xmm_0861170101/x/m2_e19_im_pall_o.rmf"),
 ]
 ANCHOR = {2019: 1, 2021: 4}   # data group whose physics parameters the epoch shares
+os.environ.setdefault("HEADASNOQUERY", "1")      # non-interactive container: no /dev/tty prompts
+os.environ.setdefault("HEADASPROMPT", "/dev/null")
 
 
 def prepare():
@@ -130,25 +132,41 @@ def free_params(X, npar):
     return out
 
 
-def fit_model(X, name):
+def init(X, name, keys, combo):
+    """Setup + physically sensible starting values (XSPEC defaults, norm = 1, are ~1e5 too high)."""
     npar = setup(X, name)
+    _, roles, _ = MODELS[name]
+    for g in range(1, 7):
+        c = X.AllModels(g)(1)
+        if not c.frozen:
+            c.values = [1.0, 0.01, 0.5, 0.5, 2.0, 2.0]
+    X.AllModels(1)(2).values = [0.05, 0.001, 0.0, 0.0, 5.0, 5.0]
+    for g in (1, 4):
+        m = X.AllModels(g)
+        for k, v in zip(keys, combo):
+            m(k).values = v
+        for r, i in roles.items():
+            if r.startswith("norm"):
+                m(i).values = [1e-4, 1e-6, 1e-9, 1e-9, 1.0, 1.0]
+            if r == "plnorm":
+                m(i).values = [1e-5, 1e-7, 0.0, 0.0, 1.0, 1.0]
+            if r == "Gamma":
+                p = m(i); p.values = [p.values[0], 0.01, -1.0, 0.0, 6.0, 8.0]
+    X.Fit.renorm()
+    return npar
+
+
+def fit_model(X, name):
     _, roles, grids = MODELS[name]
     keys = sorted(grids)
     best = None
     for combo in itertools.product(*[grids[k] for k in keys]):
-        npar = setup(X, name)
-        for g in (1, 4):
-            for k, v in zip(keys, combo):
-                X.AllModels(g)(k).values = v
-        X.AllModels(1)(2).values = 0.05
+        init(X, name, keys, combo)
         X.Fit.perform()
+        print(f"   start {combo}: C = {X.Fit.statistic:.2f}", flush=True)
         if best is None or X.Fit.statistic < best[0]:
             best = (X.Fit.statistic, combo)
-    npar = setup(X, name)
-    for g in (1, 4):
-        for k, v in zip(keys, best[1]):
-            X.AllModels(g)(k).values = v
-    X.AllModels(1)(2).values = 0.05
+    npar = init(X, name, keys, best[1])
     X.Fit.perform()
     fp = free_params(X, npar)
     idx = " ".join(str(i) for i, g, p, n in fp if not n.startswith("norm") and n != "factor")
@@ -204,7 +222,9 @@ def main():
                     "n_bins": X.AllData(g).noticed[-1] if X.AllData(g).noticed else 0}
               for g, lab in enumerate(labs, 1)}
     res = {"spectra": counts, "fits": {}}
-    for name in MODELS:
+    import sys
+    names = sys.argv[1:] or list(MODELS)       # one model per process avoids XSPEC state carry-over
+    for name in names:
         print(f"===== {name} =====", flush=True)
         res["fits"][name] = fit_model(X, name)
         r = res["fits"][name]
@@ -212,9 +232,10 @@ def main():
               "goodness", r["goodness_pct"], flush=True)
         for kk, v in r["params"].items():
             print(f"   {kk:14s} {v['value']:.4g}  [{v['err_lo']:.4g}, {v['err_hi']:.4g}] {v['err_flag']}")
-    with open(f"{WORK}/results.json", "w") as f:
+    tag = "_".join(names).replace("+", "p")
+    with open(f"{WORK}/results_{tag}.json", "w") as f:
         json.dump(res, f, indent=1, default=float)
-    print("wrote", f"{WORK}/results.json")
+    print("wrote", f"{WORK}/results_{tag}.json")
 
 
 if __name__ == "__main__":
