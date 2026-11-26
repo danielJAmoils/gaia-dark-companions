@@ -111,3 +111,50 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
+
+# ---------------------------------------------------------------------------
+# Muller-Horn+2026 dormant BH/NS candidates (DR3 summary statistics)
+# Zenodo doi:10.5281/zenodo.17271785 (record 19181131, v2, 2026-02-26).
+# Authors' recipe: fit_companion_mass > 3.0 and flag_quality == True
+# -> 389 RGB + 279 MS candidates (reproduced exactly).
+# ---------------------------------------------------------------------------
+MH_DIR = REPO_ROOT / "data" / "external" / "mullerhorn2026"
+OUT_MH = INTERIM_DIR / "triage_xray_mullerhorn.csv"
+
+
+def mullerhorn_candidates() -> pd.DataFrame:
+    from astropy.coordinates import SkyCoord
+    import astropy.units as u
+    parts = []
+    for f in ("RGB", "MS"):
+        t = pd.read_csv(MH_DIR / f"{f}.csv")
+        fq = t.flag_quality.astype(str).str.lower().isin(["true", "1"])
+        sel = t[(t.fit_companion_mass > 3.0) & fq].copy()
+        sel["set"] = f"mullerhorn_{f}"
+        parts.append(sel)
+    c = pd.concat(parts, ignore_index=True)
+    g = SkyCoord(ra=c.ra.values * u.deg, dec=c.dec.values * u.deg).galactic
+    c["l"], c["b"] = g.l.deg, g.b.deg
+    return c
+
+
+def run_mullerhorn() -> pd.DataFrame:
+    import pyvo
+    svc = pyvo.dal.TAPService(HEASARC_TAP)
+    c = mullerhorn_candidates()
+    rows = []
+    for _, s in c.iterrows():
+        covered = s.l >= FOOTPRINT_L_MIN
+        m = match_one(svc, s.ra, s.dec) if covered else None
+        row = {"source_id": s.source_id, "covered": bool(covered), "detected": m is not None}
+        if m is not None:
+            d_cm = 1000.0 / s.parallax * PC_CM if s.parallax > 0 else np.nan
+            row.update(erass_name=str(m["name"]).strip(), sep_arcsec=m.sep, pos_err=m.error_radius,
+                       flux_0p2_2p3=m.b1_flux, flux_err=m.b1_flux_error, det_like=m.b0_detect_likelihood,
+                       lx_erg_s=4 * np.pi * d_cm**2 * m.b1_flux)
+        rows.append(row)
+    out = c[["source_id", "set", "ra", "dec", "l", "b", "parallax", "phot_g_mean_mag", "ruwe",
+             "fit_companion_mass", "fit_period"]].merge(pd.DataFrame(rows), on="source_id")
+    out.to_csv(OUT_MH, index=False)
+    return out

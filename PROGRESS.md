@@ -63,6 +63,13 @@ and why, and the next steps.
 - Labelled: refuted 2/14 detected vs reliable 0/17 (Fisher p ~ 0.2,
   suggestive only). L_X of 1e29-1e30 is typical of coronally active stars,
   so detection is a red flag for a luminous/active companion.
+- IR hidden-light test (`triage_ir.py`, G-Ks excess vs the Mamajek dwarf
+  locus, 2MASS from the ARI `twomass` table): VALIDATION FAILED. AUC 0.48
+  for luminous SBX SB2 vs El-Badry confirmed-dark (n = 66). BH1 (no
+  luminous companion) shows a +0.49 "excess" from reddening (E(B-V) =
+  0.335; only E(BP-RP) was removed). Near-twin SB2s don't change colour.
+  NOT used for triage. A proper version needs SED fitting with extinction
+  and 2-component models (as in Ganguly+2023 / An & Gu 2026).
 - Next: eRASS1 upper limits for non-detections (MPE upper-limit products);
   run on the full candidate list and the Muller-Horn catalogue; IR/SED
   hidden-light check; archival RVs (RAVE/GALAH/APOGEE).
