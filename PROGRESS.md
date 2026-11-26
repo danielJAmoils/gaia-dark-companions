@@ -5,6 +5,20 @@ and why, and the next steps.
 
 ---
 
+## STATUS AT END OF AUTONOMOUS WORK (2026-11-26 ~06:30): what needs the USER
+1. FREEZE: review PREREGISTRATION.md; choose --candidate-source (Claude
+   suggests `tail`, disclosed as post hoc); run
+   `python -m gaiadc.freeze --candidate-source tail`; paste the SHA-256 into
+   PREREGISTRATION.md; commit and PUSH BEFORE 2 Dec; make the repo public
+   and/or deposit on Zenodo. Deliberately NOT done by Claude: irreversible
+   and binding in the user's name.
+2. XMM spectral fit of 3397077345955454080 (obs 0820311001 / 0861170101):
+   needs HEASoft/XSPEC (multi-GB install, which conflicts with the
+   laptop-only rule), so the user must OK it or do it. Catalogue hardness
+   already suggests a coronal spectrum.
+3. Confound checks (origin/stage/distance) for the TESS result WERE run and
+   led to the retraction (ee1067d).
+
 ## 2026-11-26 (~04:00-05:00, autonomous, user goal: items 1, 2, 4, 6 + start 3)
 
 ### 1. Freeze is one command (done)
