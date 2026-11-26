@@ -148,7 +148,20 @@ and why, and the next steps.
       fast & not a plausible blend: 4/18 (22%) vs 6/340 (2%), p = 0.0008
         (supporting only: the 10% blend threshold was set after seeing the
         first 48 stars)
-    Confounds to address in a write-up: mixed origin of the detected
+    CONFOUND CHECKS: RESULT RETRACTED.
+      Muller-Horn only (same origin): 2/14 vs 26/340, p = 0.31.
+      MH main sequence: 1/10 vs 17/128 (p = 0.77). MH RGB: 1/4 vs 9/212 (p = 0.17).
+      MH with matched parallax range: 2/14 vs 25/301 (p = 0.34).
+      Distance confound: detected parallax median 1.54 vs controls 0.71 mas
+      (Mann-Whitney p = 0.002; flux-limited X-ray selection).
+    The p = 0.013 was driven by the 3 non-MH detected sources (2 refuted
+    labelled orbits + 1 shortlist), which were selected by different
+    routes. Only the post-hoc blend-filtered version stays marginal
+    (p ~ 0.04). CONCLUSION: "X-ray detection flags spun-up impostors" is
+    plausible but NOT demonstrated. What stands is object-level: MH giant
+    5954979508893805056 (6.1 d rotation, likely RS CVn) and shortlist
+    5226674761983825792 (likely contact-binary triple).
+    Original caveat (now addressed): mixed origin of the detected
     group (MH/shortlist/labelled) vs MH-only controls; distance and
     evolutionary-state matching; X-ray flux-limit selection.
     Output: data/interim/triage_tess_compare.csv.
