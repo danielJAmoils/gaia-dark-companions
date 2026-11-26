@@ -109,14 +109,46 @@ and why, and the next steps.
   - log_m2_dark 0.87, with HIGHER M2 meaning MORE likely spurious, which is
     a selection effect (see open question).
 
-### Open question for the user
-- Mass features in the orbit-reliability model. All labels sit in the
-  extreme-M2 tail, where higher M2 means more likely spurious. A model given
-  M2 would learn to penalise massive companions, which pushes real black
-  holes down.
+- **Design decisions (with the user):**
+  - The reliability model sees NO mass features (f_M, M2, AMRF, M1, a0).
+  - **Physics veto (user's idea):** f_M > 50 Msun is implausible. M2 >= f_M
+    for any dark companion, and the most massive known Galactic stellar BH
+    is Gaia BH3 at 32.70 +/- 0.82 Msun (Panuzzo+2024). This vetoes 2 DR3
+    sources (ranks 1-2, both already refuted).
+  - Panuzzo+2024 also reports that among 1.5M preliminary DR4-pipeline
+    orbits, "no other solution has a mass function larger than 20 Msun"
+    besides BH3. This is public prior knowledge that the f ~ 120 DR3
+    solutions did not survive.
+  - Mass bins (<1.4, 1.4-2, 2-3, >=3) are used for stratified reporting and
+    an explicit final ranking, not as features.
+  - The ~23 unresolved candidates (12 from El-Badry+2026 plus 11 faint NS
+    candidates from El-Badry+2024) are to be named in PREREGISTRATION.md.
+    Archival follow-up (LAMOST/APOGEE/GALAH RVs, GALEX, eROSITA, SED)
+    happens after the freeze, and archival data used for labels must
+    never also be used as features.
+- **Milestone 6 baseline (`model.py`).** HistGradientBoosting (depth 2, 150
+  iterations, lr 0.05, min leaf 5) on 22 quality features. Repeated
+  stratified 5-fold x 50 on 69 labels (41 reliable / 28 refuted, after the
+  veto):
+  - GBT AUC 0.901 +/- 0.076 (OOF bootstrap 95% CI 0.82-0.97); Brier 0.140
+    vs 0.241 for the base rate.
+  - Significance alone 0.882 +/- 0.091 (CI 0.80-0.96).
+  - Simon+2026 cut (significance >= 10, GoF <= 4) 0.880 +/- 0.083; this cut
+    was tuned on overlapping sources, so it is optimistic.
+  - => The GBT does NOT significantly beat significance alone. Permutation
+    importance shows the model is essentially significance + GoF, i.e. it
+    rediscovers the literature cut. log_rv_ratio goes unused (only 13
+    labelled sources have Gaia RVs).
+  - Mass-bias check: adding mass features gives no AUC gain (0.895) but
+    lowers out-of-fold P(reliable) for BH1 from 0.69 to 0.35 and for BH2
+    from 0.84 to 0.59. This confirms the bias empirically.
+  - Per bin (OOF accuracy): <1.4 0.94; 1.4-2 0.76; 2-3 0.80; >=3 0.67.
 
 ### Next
-- Milestone 6 baseline, once the mass-feature question is settled.
+- Milestone 7. Define the DR4 scoring rules precisely (cross-match,
+  "consistent orbit", missing sources, primary/secondary metrics), then
+  write predictions/dr3_frozen.csv and PREREGISTRATION.md. Target freeze
+  ~29-30 Nov.
 - Write the exact DR4 scoring rules (primary and secondary) early, since
   they constrain which features and outputs we freeze.
 - Phase 2 (after the freeze): multiwavelength follow-up (X-ray, UV, SED,

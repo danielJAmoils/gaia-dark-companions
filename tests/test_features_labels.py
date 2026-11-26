@@ -64,3 +64,17 @@ def test_labels_are_in_dr3_table(lab):
         pytest.skip("DR3 cache not downloaded")
     ids = pd.read_parquet(CACHE_FILE, columns=["source_id"]).source_id
     assert lab.index.isin(ids).all()
+
+
+# ---- model design guards ----------------------------------------------------
+def test_reliability_model_has_no_mass_features():
+    from gaiadc import model as M
+    assert not (set(M.RELIABILITY_FEATURES) & M.MASS_FEATURES)
+    assert not any("m2" in f or "f_m" in f or "amrf" in f for f in M.RELIABILITY_FEATURES)
+
+
+def test_mass_veto_threshold_above_most_massive_known_bh():
+    """Gaia BH3: 32.70 +/- 0.82 Msun (Panuzzo+2024), the most massive known Galactic stellar BH."""
+    from gaiadc import model as M
+    assert M.F_M_IMPLAUSIBLE > 32.70 + 5 * 0.82
+    assert list(M.implausible([11.1, 121.5])) == [False, True]   # BH1 kept; rank-1 spurious vetoed
