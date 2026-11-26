@@ -28,9 +28,69 @@ and why, and the next steps.
 - Gradient boosting will use scikit-learn's `HistGradientBoostingClassifier`,
   which avoids an extra dependency (xgboost or lightgbm).
 
-### Open questions for the user
-- Scope, given that DR4 is 7 days away (see the end-of-session note).
-- Whether to use pyvo against the ARI mirror instead of `astroquery.gaia`.
+### Later in session 1
+- User approved: pyvo plus the ARI mirror (same DR3 data, different host); the
+  compressed 7-day plan; dropping gaiamock simulations for now. Skeleton
+  committed and pushed (61e36d9).
+- Milestone 2 download. A server-side join was too slow (about 80 min
+  projected), so it was replaced by a two-step method: the orbit table alone
+  (99 s), then a `TAP_UPLOAD` join of the source_ids to `gaia_source` in
+  5k-row chunks. Each chunk is cached under `data/raw/parts/` and the run
+  resumes if interrupted.
+- `corr_vec` (231 floats per row) is deliberately left out of the bulk
+  query. It will be fetched later only for the short list, for error
+  propagation.
+- Literature review: 16 arXiv PDFs in `papers/` (gitignored), with summaries in
+  `papers/REFERENCES.md`. Checked by hand against the PDF text:
+  - Gaia BH1 = DR3 4373465352415301632, nss_solution_type Orbital
+    (El-Badry et al. 2023a).
+  - Gaia BH2 = DR3 5870569352746779008, AstroSpectroSB1 (El-Badry et al. 2023b).
+  - Both IDs agree with Tanikawa 2023 and Chakrabarti 2023 (checked by the agent).
+  - El-Badry et al. 2026 (arXiv:2608.06453): 76 astrometric candidates,
+    16 shown spurious early on, 51 many-epoch orbits; about 60% reliable.
+    Main label source. The 41 confirmed / 10 refuted split still needs
+    checking against its Table 7.
+  - Simon et al. 2026 (arXiv:2603.20371): every DR3 candidate above 2 Msun
+    except BH1, BH2 and NS1 has an incorrect Gaia orbit.
+  - Prior art: Sahlmann & Gomez 2025 (gradient-boosted trees on DR3 orbits,
+    planet/BD end); Shahaf AMRF triage; gaiamock.
+  - No preregistered per-source DR4 test was found.
+
+- **Scoring target (user decision):** option 3. PRIMARY test = DR3 orbit
+  reliability (does DR4 contain a consistent orbit?). SECONDARY test = the
+  dark companion survives (DR4 mass function and implied M2 stay above a
+  threshold). The exact rules for matching, consistency and missing sources
+  must be fixed in PREREGISTRATION.md before the freeze.
+- **Milestone 2 done.** 168,065 rows (Orbital 134,598; AstroSpectroSB1 33,467),
+  59 columns, 49 MB, cached at `data/raw/nss_orbital_dr3.parquet`. All
+  validation checks passed.
+- **Milestone 3 done.** `physics.py` (Halbwachs+2023 App. A and Eq. 13),
+  `primary_mass.py` (Pecaut & Mamajek dwarf table v2022.04.16, M1 from M_G,
+  plus `dm_ms` = CMD offset from the main sequence), `derive.py`, which writes
+  `data/interim/derived.parquet`. 22 tests pass: synthetic Thiele-Innes round
+  trip, a Kepler-built binary, Sun-Earth, distance-modulus units, published
+  BH1/BH2 numbers.
+  - Small decisions: the main-sequence mass uses A_G = ag_gspphot (0 if
+    missing), no extrapolation outside M_G 0.5-16.4 (giants get NaN M1,
+    5,391 rows), the orbital-solution parallax is used everywhere, and
+    Julian year 365.25 d.
+  - Known limitation: the Mamajek table has ~0.05 Msun mass wiggles among
+    A stars (from the table itself), which is negligible here.
+- **Milestone 4 PASSED.** By f_M, BH1 ranks 3 and BH2 ranks 5 of 168,065.
+  BH1 a0 = 2.98 mas (published 3.00 +/- 0.22); BH2 f_M = 6.72 (published
+  6.72 +/- 0.5). BH2's M1 is overestimated (2.0 vs ~1 Msun) because it is a
+  giant, which is correctly flagged by dm_ms = -4.7.
+  - Ranks 1, 2 and 4 (3640889032890567040, 4467000291193143808,
+    6281177228434199296) were all rejected in El-Badry+2023a Appendix E,
+    so a mass-function ranking alone is not enough.
+  - Distribution: median f_M = 0.046 Msun; 1,403 sources have implied
+    M2 > 1.4 Msun, and 11 have M2 > 3.
 
 ### Next
-- Milestone 2 plan, pending approval.
+- Milestone 5: build labels from El-Badry+2026 Table 7 (and its data DOI),
+  Simon+2026, El-Badry+2024 (NS) Table 3 and El-Badry+2023a Table E1, then
+  deduplicate.
+- Write the exact DR4 scoring rules (primary and secondary) early, since
+  they constrain which features and outputs we freeze.
+- Phase 2 (after the freeze): multiwavelength follow-up (X-ray, UV, SED,
+  archival RVs).
