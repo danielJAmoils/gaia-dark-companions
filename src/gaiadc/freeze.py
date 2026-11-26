@@ -55,11 +55,25 @@ ELBADRY2024_UNRESOLVED = [
 ]
 
 
-def _oof_scores(L: pd.DataFrame, y: np.ndarray, feats, n_repeats: int = 20) -> np.ndarray:
+LOGISTIC_FEATURES = ["log_sig", "gof_resid", "log_aen_over_a0"]
+
+
+def make_logistic():
+    """Post-hoc 3-feature physics model (chosen AFTER labels_v2 CV; disclosed)."""
+    from sklearn.impute import SimpleImputer
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.pipeline import make_pipeline
+    from sklearn.preprocessing import StandardScaler
+    return make_pipeline(SimpleImputer(), StandardScaler(), LogisticRegression(C=1.0, max_iter=1000))
+
+
+def _oof_scores(L: pd.DataFrame, y: np.ndarray, feats, n_repeats: int = 20,
+                factory=None) -> np.ndarray:
+    factory = factory or M.make_gbt
     s = np.zeros(len(y)); n = np.zeros(len(y))
     for r in range(n_repeats):
         for tr, te in StratifiedKFold(5, shuffle=True, random_state=r).split(L, y):
-            m = M.make_gbt().fit(L.iloc[tr][feats], y[tr])
+            m = factory().fit(L.iloc[tr][feats], y[tr])
             s[te] += m.predict_proba(L.iloc[te][feats])[:, 1]; n[te] += 1
     return s / n
 
@@ -70,10 +84,18 @@ def _train_set(labels: pd.DataFrame, X: pd.DataFrame):
     return L, L.orbit_ok.to_numpy().astype(int)
 
 
+CANDIDATE_SOURCES = {"primary": "score_primary", "tail": "score_gbt_tail"}
+
+
 def build_frozen(d: pd.DataFrame, F: pd.DataFrame, labels_v2: pd.DataFrame,
-                 labels_v1: pd.DataFrame) -> pd.DataFrame:
-    """d: derived table; F: features (incl. extras); same row order."""
+                 labels_v1: pd.DataFrame, candidate_source: str = "primary",
+                 with_logistic: bool = True) -> pd.DataFrame:
+    """d: derived table; F: features (incl. extras); same row order.
+    candidate_source: which frozen score ranks the dark-companion candidates
+    ('primary' = rule-consistent; 'tail' = domain-matched two-stage, chosen
+    post hoc and disclosed). with_logistic: add score_logistic_posthoc."""
     X = F.copy(); X["source_id"] = d.source_id.values; X["f_m"] = d.f_m.values
+    X["log_sig"] = np.log10(d.significance.values)
     veto = M.implausible(d.f_m.values)
     v1 = [f for f in M.RELIABILITY_FEATURES if f not in V2_ONLY]
     v2 = M.RELIABILITY_FEATURES
@@ -85,12 +107,15 @@ def build_frozen(d: pd.DataFrame, F: pd.DataFrame, labels_v2: pd.DataFrame,
         out[c] = d[c].values
     out["mass_bin"] = pd.cut(d.m2_dark, M.MASS_BINS, labels=M.MASS_BIN_NAMES).astype(str).values
     out["veto_implausible"] = veto
-    for name, feats, lab_key in [("score_primary", v1, "v2"), ("score_gbt_tail", v1, "v1"),
-                                 ("score_gbt_v2feat", v2, "v2")]:
+    specs = [("score_primary", v1, "v2", M.make_gbt), ("score_gbt_tail", v1, "v1", M.make_gbt),
+             ("score_gbt_v2feat", v2, "v2", M.make_gbt)]
+    if with_logistic:
+        specs.append(("score_logistic_posthoc", LOGISTIC_FEATURES, "v2", make_logistic))
+    for name, feats, lab_key, factory in specs:
         L, y = sets[lab_key]
-        model = M.make_gbt().fit(L[feats], y)
+        model = factory().fit(L[feats], y)
         s = model.predict_proba(X[feats])[:, 1]
-        oof = pd.Series(_oof_scores(L, y, feats), index=L.source_id)
+        oof = pd.Series(_oof_scores(L, y, feats, factory=factory), index=L.source_id)
         is_lab = out.source_id.isin(oof.index)
         s[is_lab.values] = oof.reindex(out.source_id[is_lab]).values
         s[veto] = 0.0
@@ -101,7 +126,8 @@ def build_frozen(d: pd.DataFrame, F: pd.DataFrame, labels_v2: pd.DataFrame,
         out[f"hyp_{h}"] = X[h].values if h in X else np.nan
     for h in EXPLORATORY_FEATURES:
         out[f"expl_{h}"] = X[h].values if h in X else np.nan
-    cand = out.score_primary.where((out.m2_dark >= 1.4) & ~out.veto_implausible)
+    out["candidate_source"] = CANDIDATE_SOURCES[candidate_source]
+    cand = out[CANDIDATE_SOURCES[candidate_source]].where((out.m2_dark >= 1.4) & ~out.veto_implausible)
     out["candidate_score"] = cand
     out["candidate_rank"] = cand.rank(ascending=False, method="first")
     out["candidate_rank_in_bin"] = cand.groupby(out.mass_bin).rank(ascending=False, method="first")
@@ -137,6 +163,12 @@ def sha256(path) -> str:
 
 
 def main() -> None:
+    import argparse
+    ap = argparse.ArgumentParser(description="Write the frozen predictions (ONCE).")
+    ap.add_argument("--candidate-source", choices=sorted(CANDIDATE_SOURCES), required=True,
+                    help="score used for candidate_score/rank (see PREREGISTRATION.md)")
+    ap.add_argument("--no-logistic", action="store_true", help="omit score_logistic_posthoc")
+    args = ap.parse_args()
     if FROZEN_FILE.exists():
         raise SystemExit(f"{FROZEN_FILE} exists. It is FROZEN and must never be overwritten.")
     d = pd.read_parquet(INTERIM_DIR / "derived.parquet")
@@ -144,10 +176,12 @@ def main() -> None:
     labels_v1 = pd.read_csv(REPO_ROOT / "labels" / "labels_v1.csv")
     labels_v2 = pd.read_csv(REPO_ROOT / "labels" / "labels_v2.csv")
     assert (F.source_id.values == d.source_id.values).all()
-    out = build_frozen(d, F.drop(columns="source_id"), labels_v2, labels_v1)
+    out = build_frozen(d, F.drop(columns="source_id"), labels_v2, labels_v1,
+                       candidate_source=args.candidate_source, with_logistic=not args.no_logistic)
     validate_frozen(out)
     out.to_csv(FROZEN_FILE, index=False, float_format="%.6g")
-    print(f"wrote {FROZEN_FILE}: {len(out)} rows; sha256 {sha256(FROZEN_FILE)}")
+    print(f"wrote {FROZEN_FILE}: {len(out)} rows; candidate_source={args.candidate_source}; "
+          f"logistic={'no' if args.no_logistic else 'yes'}; sha256 {sha256(FROZEN_FILE)}")
 
 
 if __name__ == "__main__":
