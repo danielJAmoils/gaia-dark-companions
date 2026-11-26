@@ -53,3 +53,56 @@ def test_auc_and_paired_difference():
     assert dci[0] > 0.2
     frac = sc.topn_confirmed_fraction(y, good, ns=(100,))
     assert frac[100] > 0.9
+
+
+def test_match_dr4_closest_and_magnitude_cut():
+    neigh = pd.DataFrame({
+        "source_id":      [10, 11, 12, 13, 14],     # DR4 ids
+        "dr3_source_id":  [1, 1, 2, 3, 4],
+        "angular_distance": [5.0, 0.5, 1.0, 1.0, 0.2],
+        "magnitude_difference": [0.0, 0.1, 0.9, 0.0, 0.0],   # 12 fails |dG| < 0.5
+    })
+    m = sc.match_dr4(neigh)
+    assert m.loc[1, "dr4_source_id"] == 11          # closer of two candidates
+    assert 2 not in m.index                         # magnitude mismatch -> no match
+    assert set(m.index) == {1, 3, 4}
+
+
+def test_match_dr4_never_reuses_a_dr4_source():
+    neigh = pd.DataFrame({"source_id": [10, 10], "dr3_source_id": [1, 2],
+                          "angular_distance": [0.3, 0.1], "magnitude_difference": [0.0, 0.0]})
+    m = sc.match_dr4(neigh)
+    assert list(m.index) == [2]                     # merged DR3 pair: closest keeps the DR4 source
+
+
+def test_prepare_dr4_orbits_keeps_astrometric_and_best():
+    raw = pd.DataFrame({
+        "source_id": [11, 11, 13, 14], "solution_type": ["Orbital", "Orbital", "SB1", "AstroSpectroSB1"],
+        "period": [100, 101, 50, 300], "period_error": [1, 1, 1, 3],
+        "semi_major_axis": [1.0, 1.1, np.nan, 2.0], "semi_major_axis_error": [0.1, 0.1, np.nan, 0.2],
+        "a_thiele_innes": [1, 1, np.nan, 2], "b_thiele_innes": [0, 0, np.nan, 0],
+        "f_thiele_innes": [0, 0, np.nan, 0], "g_thiele_innes": [1, 1, np.nan, 2],
+        "significance": [10, 20, 5, 10], "gof": [0, 0, 0, 0], "parallax": [1, 1, 1, 1]})
+    match = pd.DataFrame({"dr4_source_id": [11, 13, 14]}, index=pd.Index([1, 3, 4], name="dr3_source_id"))
+    o = sc.prepare_dr4_orbits(raw, match)
+    assert set(o.index) == {1, 4}                   # SB1 (no Thiele-Innes) is not an astrometric orbit
+    assert o.loc[1, "period"] == 101                # higher-significance duplicate kept
+
+
+def test_outcome_uses_published_a0_error():
+    dr3 = pd.DataFrame({"period": [100.0], "period_error": [1.0], "a0_mas": [1.0], "significance": [10.0]},
+                       index=pd.Index([1], name="source_id"))
+    dr4 = pd.DataFrame({"period": [100.5], "period_error": [0.5], "a0": [1.25], "a0_error": [0.05],
+                        "a": [1.0], "b": [0.0], "f": [0.0], "g": [1.0], "significance": [1000.0]},
+                       index=pd.Index([1], name="source_id"))
+    # sigma3 = a0/sig = 0.1, sigma4 = published 0.05 -> z = 0.25 / 0.112 = 2.2 < 3 -> confirmed.
+    y = sc.orbit_outcome(dr3, dr4, pd.Series(True, index=dr3.index))
+    assert y.iloc[0] == 1.0
+    dr4.loc[1, "a0"] = 1.5                          # z = 0.5 / 0.112 = 4.5 -> not confirmed
+    assert sc.orbit_outcome(dr3, dr4, pd.Series(True, index=dr3.index)).iloc[0] == 0.0
+
+
+def test_metrics_return_nan_for_single_class():
+    y = np.ones(10)
+    assert np.isnan(sc.auc_with_ci(y, np.arange(10), n_boot=10)[0])
+    assert np.isnan(sc.paired_auc_difference(y, np.arange(10), np.arange(10)[::-1], n_boot=10)[0])

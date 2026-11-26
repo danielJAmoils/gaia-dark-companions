@@ -30,9 +30,18 @@ implies m2_dark >= 1.4 Msun, using the frozen primary-mass method
 (Mamajek main sequence, DR4 orbital parallax). Metrics as above, plus
 precision in the top 50 by the frozen candidate rank.
 
-ASSUMPTION (unverifiable before release): DR4 orbital solutions use the DR3
-column names. All DR4 column access goes through DR4_COLUMNS, so a schema
-change is a one-line edit, and any such edit must be logged in PROGRESS.md.
+DR4 schema: taken from the DRAFT Gaia DR4 data model (PDF, pre-released June
+2026; data/external/dr4_datamodel/). Relevant differences from DR3:
+`solution_type` (not nss_solution_type), `gof` (not goodness_of_fit), and
+`semi_major_axis` / `semi_major_axis_error` published directly. DR4 defines
+significance for astrometric binaries as a0 / sigma(a0), but for
+AstroSpectroSB1 "before the uncertainties are corrected", so sigma(a0, DR4)
+is taken from `semi_major_axis_error`, NOT a0/significance. Matching uses the
+DR4 table `dr3_neighbourhood` (columns source_id [DR4], dr3_source_id,
+angular_distance [mas], magnitude_difference). The draft warns users "must
+not simply extract the record from DR4 having the same source identifier".
+Any change in the final release schema goes through DR4_COLUMNS and must be
+logged in PROGRESS.md.
 """
 from __future__ import annotations
 
@@ -44,17 +53,49 @@ N_SIGMA = 3.0
 SENSITIVITY_N_SIGMA = (2.0, 5.0)
 M2_DARK_MIN = 1.4
 
-DR4_COLUMNS = {  # our name -> DR4 column name (assumed identical to DR3)
-    "source_id": "source_id", "period": "period", "period_error": "period_error",
+DR4_COLUMNS = {  # our name -> DR4 column name (draft data model, June 2026)
+    "source_id": "source_id", "solution_type": "solution_type",
+    "period": "period", "period_error": "period_error",
+    "a0": "semi_major_axis", "a0_error": "semi_major_axis_error",
     "a": "a_thiele_innes", "b": "b_thiele_innes", "f": "f_thiele_innes", "g": "g_thiele_innes",
-    "significance": "significance", "parallax": "parallax",
+    "significance": "significance", "gof": "gof", "parallax": "parallax",
 }
+NEIGHBOUR_MAX_DG = 0.5   # mag, same as our DR2 match verification
+
+
+def match_dr4(neigh: pd.DataFrame) -> pd.DataFrame:
+    """One DR4 counterpart per DR3 source from gaiadr4.dr3_neighbourhood rows
+    (source_id = DR4 id, dr3_source_id, angular_distance, magnitude_difference).
+    Keep |dG| < 0.5 mag; the closest wins on both sides (no DR4 source used twice).
+    Returns DataFrame indexed by dr3_source_id with column dr4_source_id."""
+    n = neigh[neigh.magnitude_difference.abs() < NEIGHBOUR_MAX_DG].sort_values("angular_distance")
+    n = n.drop_duplicates("dr3_source_id").drop_duplicates("source_id")
+    return n.set_index("dr3_source_id")[["source_id"]].rename(columns={"source_id": "dr4_source_id"})
+
+
+def prepare_dr4_orbits(dr4_raw: pd.DataFrame, match: pd.DataFrame) -> pd.DataFrame:
+    """Rename DR4 columns to ours, keep solutions with an astrometric orbit
+    (Thiele-Innes A present), one per source (highest significance), and
+    re-index by the matched DR3 source_id."""
+    inv = {v: k for k, v in DR4_COLUMNS.items()}
+    o = dr4_raw.rename(columns=inv)
+    o = o[o.a.notna()].sort_values("significance", ascending=False).drop_duplicates("source_id")
+    m = match.reset_index().merge(o, left_on="dr4_source_id", right_on="source_id", how="inner")
+    return m.drop(columns=["source_id"]).set_index("dr3_source_id")
 
 
 def a0_and_error(A, B, F, G, significance):
     from gaiadc.physics import semimajor_axis_from_ti
     a0 = semimajor_axis_from_ti(A, B, F, G)
     return a0, a0 / np.asarray(significance, float)
+
+
+def _dr4_a0(j):
+    """DR4 a0 and its error: published semi_major_axis(_error) if present, else
+    from Thiele-Innes with a0/significance (only for synthetic tests)."""
+    if "a0" in j and j["a0"].notna().any():
+        return j["a0"], j["a0_error"]
+    return a0_and_error(j.a, j.b, j.f, j.g, j.significance_4)
 
 
 def orbit_outcome(dr3: pd.DataFrame, dr4: pd.DataFrame | None, matched: pd.Series,
@@ -70,7 +111,7 @@ def orbit_outcome(dr3: pd.DataFrame, dr4: pd.DataFrame | None, matched: pd.Serie
         y[has_match & ~has_orbit] = 0.0
     if dr4 is not None and len(dr4):
         j = dr3.join(dr4, rsuffix="_4", how="inner")
-        a4, sa4 = a0_and_error(j.a, j.b, j.f, j.g, j.significance_4)
+        a4, sa4 = _dr4_a0(j)
         sa3 = j.a0_mas / j.significance
         zp = (j.period_4 - j.period).abs() / np.hypot(j.period_error, j.period_error_4)
         za = (a4 - j.a0_mas).abs() / np.hypot(sa3, sa4)
@@ -98,6 +139,8 @@ def paired_auc_difference(y, s_a, s_b, n_boot: int = 2000, seed: int = 0):
     y = np.asarray(y, float); a = np.asarray(s_a, float); b = np.asarray(s_b, float)
     ok = np.isfinite(y) & np.isfinite(a) & np.isfinite(b)
     y, a, b = y[ok], a[ok], b[ok]
+    if len(np.unique(y)) < 2:
+        return np.nan, (np.nan, np.nan)
     d = roc_auc_score(y, a) - roc_auc_score(y, b)
     rng = np.random.default_rng(seed); boots = []
     for _ in range(n_boot):

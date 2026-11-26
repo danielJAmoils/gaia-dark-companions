@@ -249,3 +249,41 @@ https://cosmos.esa.int/web/gaia/home/-/asset_publisher/wEXKCCPdRxv0/content/2024
 - **Idea 2:** no paper was found that compares orbit orientation with `scan_direction_mean_k*`/`scan_direction_strength_k*`. Searches run: "spurious Gaia orbital solutions scan direction alignment scanning law orientation photocentre orbit"; "scan_direction_mean Gaia orbit spurious"; "position angle of ascending node aligned with scan direction spurious orbits ipd_gof_harmonic_phase". I also grepped the full text of Holl 2023b, Arenou 2023, Halbwachs 2023, Holl 2023a and gaiamock.
 - **Idea 3:** no per-source "local same-period crowding" feature on the published catalogue was found. Searches run: "Gaia DR3 astrometric orbits spurious periods sky distribution clustering same period neighbouring sources".
 - **Idea 4:** no per-source RUWE/AEN-expected-from-(a0, P, e, i) consistency veto for NSS orbits was found. Searches run: "Gaia DR3 astrometric orbit RUWE predicted from orbit consistency test spurious solutions Penoyre"; "Penoyre Belokurov Binary deviations from single object astrometry"; an arXiv API author query for Penoyre.
+
+---
+
+## Novelty check: multiwavelength triage (2026-11-26)
+
+The same rules apply as above: **[PDF]** means the fact was read in text extracted from the PDF, and **[abs]** means it was read on the arXiv abstract page only. Three new PDFs were added: An2026_SEDkinematicsDormantBH, Sbarufatti2024_SwiftGaiaNS and Ganguly2023_GALEXwhitedwarfs. Shahaf2024_triageII, ElBadry2024_NScandidates, ElBadry2026_DR3followup and MullerHorn2026_dormantBH were re-read for the quotes below.
+
+### An Q.-Y. & Gu W.-M. 2026, ApJL (accepted). "SED and Galactic kinematic diagnostics for dormant BH/NS binary candidates"
+arXiv:2601.22490 (https://arxiv.org/abs/2601.22490), v3 23 Apr 2026. PDF: An2026_SEDkinematicsDormantBH.pdf. (Semantic Scholar lists the published title as "Spectral Energy Distribution and Galactic Kinematic Diagnostics for Dormant Black Hole-Neutron Star Binary Candidates", dated 2026-05-21; the volume was not checked.)
+- **This is direct prior art for the UV/SED half of the planned triage, applied to the Müller-Horn candidates.**
+- [PDF, Sect. 2] "Our initial sample comprises 3,773 sources with fit companion mass >= 1.4 Msun and flag quality == True from J. Müller-Horn et al. (2025)." The intro cites "556 RGB + BH candidates" from "21,028 red-giant branch (RGB) stars". **So they used the v1 (RGB) catalogue.** The v2 catalogue has 389 RGB + 279 MS candidates, and the MS file does not appear to have been analysed.
+- [PDF] GALEX GR6/7 plus MCAT give 1,548 sources with UV; the parallax and parameter cuts leave 1,328. The SED uses Gaia, APASS, 2MASS and WISE W1/W2 (BT-Settl, emcee); GALEX is excluded from the fit. The excess statistic is R_NUV = F_obs/F_mod; 1.2 < R <= 3 is tested against a MS companion model. 810 sources pass the SED test, and V_pec >= 100 km/s (a kick indicator) selects 227. [PDF abstract] "we identify 182 sources as the highest-priority candidates for follow-up observations, in which 19 are black hole candidates with fit companion mass >= 3 Msun."
+- No X-ray, radio or multi-epoch survey RVs are used; X-rays appear only in the intro. Table 1 lists the 19 BH candidates; the full table is "available in its entirety in machine-readable form in the online article."
+
+### Ganguly A., Nayak P. K., Chatterjee S. 2023, ApJ 954, 4 (vol. from search snippet; page **UNVERIFIED**). "White Dwarfs Revealed in Gaia's Candidate Compact Object Binaries"
+arXiv:2212.06855 (https://arxiv.org/abs/2212.06855); DOI 10.3847/1538-4357/ace42f. PDF: Ganguly2023_GALEXwhitedwarfs.pdf.
+- [PDF abstract] "187 candidates have been identified from Gaia's non-single star catalog ... We identify UV counterparts for 49 of these sources in the archival GALEX data." "Fifteen sources exhibit significant NUV excess and 4 show excess both in FUV and NUV ... five of these sources had been wrongly identified as neutron stars in literature."
+- [PDF, Sect. 2.1] The input is the Andrews et al. 2022 + Shahaf et al. 2023 candidates; the GALEX match radius is 3"; the SED fitting uses VOSA.
+
+### Shahaf S. et al. 2024 (already listed in Section C): UV method
+- [PDF, Sect. 3.2] The GALEX AIS cross-match propagates the proper motion to the AIS epoch with a 3" cone: "We have identified 3 673 matches". [PDF] "Around 8 per cent of the NCE sample, 117 targets, show significant excess UV emission ... we somewhat arbitrarily defined excess UV as a system brighter than expected MS single-star curve by more than 1 sigma". The match table is Table A2. Also [PDF, Sect. 3.2]: "A similar analysis of the class-III binaries from Paper I was recently done by Ganguly et al. (2023)." No X-ray data are used (grep: no "X-ray"/"eROSITA").
+
+### El-Badry K. et al. 2024 NS candidates and 2026 DR3 follow-up (already listed in Section C): UV usage
+- 2405.00089 [PDF, Sect. 3]: they "retrieved UV photometry from GALEX ... but we did not include it in our SED fits"; it is plotted only as a check.
+- 2608.06453 [PDF, Sect. 4]: "To diagnose the presence of possible UV excess due to a hot companion, we did not include FUV data in the fits". One astrometric source, 2919995917769953408, "shows an obvious UV excess due to a companion that is either a single ultramassive WD or a tight WD+WD binary."
+
+### Sbarufatti B. et al. 2024, A&A 686, A299. "Swift X-Ray and UV Observations of six Gaia Binaries supposedly containing a Neutron Star"
+arXiv:2404.16170 (https://arxiv.org/abs/2404.16170); DOI 10.1051/0004-6361/202449266. PDF: Sbarufatti2024_SwiftGaiaNS.pdf.
+- **This is the only sample-level X-ray study of Gaia astrometric NS candidates that was found.** It uses 4 wide candidates from Andrews et al. 2022 (d < 250 pc) plus 2 short-period LAMOST systems; there are Swift ToO observations. [PDF abstract] Only 2MASS J15274848+3536572 (a short-period, non-astrometric system) was detected; "For the other targets we derived X-ray flux upper limits of the order of 10^-13 erg cm^-2 s^-1." The upper limits come from the LSXPS server.
+
+### Müller-Horn et al. 2026 catalogue availability and citations
+- Zenodo record https://doi.org/10.5281/zenodo.17271785 (v2, 26 Feb 2026, CC BY 4.0): `MS+BH_candidates_from_GaiaDR3_summary_diagnostics.csv` (9.1 MB) and `RGB+BH_candidates_from_GaiaDR3_summary_diagnostics.csv` (10.0 MB). The record notes that v2 changed the RGB count from 556 to 389. The arXiv page has no ancillary files, and no VizieR entry was found (CDS was not queried).
+- Semantic Scholar citations (queried 2026-11-26; 7 found): An & Gu 2026 (above); Liu & Gu 2026 arXiv:2602.05421 (LAMOST LRS+MRS SB1s; whether it uses the Müller-Horn candidates was **not checked**); Simon et al. 2026; Chawla et al. arXiv:2508.21805; Essick arXiv:2605.06636; Schiebelbein-Zwack arXiv:2606.18419; Jin arXiv:2608.11940. Apart from An & Gu, none was found to be dedicated follow-up (judged from titles only).
+
+### Searches with no direct hit
+- **eROSITA cross-match of NSS, Shahaf, El-Badry or Müller-Horn candidates:** not found. Searches run: web "eROSITA cross-match Gaia DR3 astrometric binaries compact object candidates X-ray"; "eROSITA eRASS1 Gaia DR3 non-single star astrometric orbits dark companions X-ray upper limits sample"; "Gaia DR3 astrometric binaries white dwarf companions eROSITA ..."; and an arXiv API query on abs:eROSITA AND Gaia AND binar* AND "compact object" (5 hits, none on NSS candidates: 2601.02287, 2510.23814, 2510.12982, 2505.10478, 2401.09537). The query eROSITA AND Gaia AND ("dark companion" OR "astrometric binar" OR dormant) returned 0 hits.
+- **Radio sample of Gaia astrometric candidates:** not found beyond BH1/BH2 (Rodriguez 2024).
+- Related tools for later use: eROSITA upper-limit server, Tubín-Arenas et al. arXiv:2401.17305 (not read).

@@ -1,0 +1,204 @@
+"""DR4 release-day runner: fetch DR4 counterparts and orbits for the frozen DR3
+sources, then compute every preregistered metric.
+
+Usage (on/after 2 Dec 2026):
+    python -m gaiadc.dr4_runner fetch   --tap https://gea.esac.esa.int/tap-server/tap
+    python -m gaiadc.dr4_runner score
+Rehearsal (before release; DR3 posing as DR4):
+    python -m gaiadc.dr4_runner rehearse
+
+Table names `gaiadr4.dr3_neighbourhood` and `gaiadr4.nss_two_body_orbit` follow
+the draft DR4 data model (its example ADQL uses `gaiadr4.gaia_source`). They
+are module constants so a release-day rename is a one-line, logged change.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import time
+
+import numpy as np
+import pandas as pd
+
+from gaiadc import score_dr4 as sc
+from gaiadc.paths import DATA_DIR, PREDICTIONS_DIR, REPO_ROOT
+
+DR4_DIR = DATA_DIR / "dr4"
+NEIGH_TABLE = "gaiadr4.dr3_neighbourhood"
+ORBIT_TABLE = "gaiadr4.nss_two_body_orbit"
+FROZEN_FILE = PREDICTIONS_DIR / "dr3_frozen.csv"
+RESULTS_FILE = REPO_ROOT / "results" / "dr4_scoring.json"
+
+SCORES = ["score_primary", "score_gbt_tail", "score_gbt_v2feat", "score_logistic_posthoc",
+          "score_significance", "score_simon_cut"]
+# Preregistered hypotheses: column, predicted sign of association with Y (+1: higher -> more confirmed)
+HYPOTHESES = {"H2": ("hyp_log_aen_over_a0", +1), "H3": ("hyp_gof_resid", -1),
+              "H4": ("hyp_log_crowd_p", -1), "H5": ("hyp_log_rv_ratio", +1),
+              "H7": ("hyp_ipd_align", -1), "H8": ("hyp_plx_consistency", 0),
+              "H9": ("hyp_dist_1yr_dex", +1)}
+
+
+# ---------------------------------------------------------------------------
+def fetch(tap_url: str, chunk: int = 5000) -> None:
+    """Download neighbourhood rows and DR4 orbits for all frozen DR3 sources."""
+    import pyvo
+    from astropy.table import Table
+    from gaiadc.query import _to_dataframe
+    DR4_DIR.mkdir(parents=True, exist_ok=True)
+    ids = np.sort(pd.read_csv(FROZEN_FILE, usecols=["source_id"]).source_id.to_numpy(np.int64))
+    svc = pyvo.dal.TAPService(tap_url)
+    parts = []
+    for k in range(0, len(ids), chunk):
+        up = Table({"dr3_source_id": ids[k:k + chunk]})
+        q = (f"SELECT n.source_id, n.dr3_source_id, n.angular_distance, n.magnitude_difference "
+             f"FROM TAP_UPLOAD.ids AS u JOIN {NEIGH_TABLE} AS n ON n.dr3_source_id = u.dr3_source_id")
+        parts.append(_to_dataframe(svc.run_sync(q, uploads={"ids": up}, maxrec=20 * chunk).to_table()))
+        print(f"neighbourhood {min(k + chunk, len(ids))}/{len(ids)}", flush=True)
+    neigh = pd.concat(parts, ignore_index=True); neigh.to_parquet(DR4_DIR / "neighbourhood.parquet")
+    dr4_ids = np.unique(neigh.source_id.to_numpy(np.int64))
+    cols = ", ".join(f"o.{c}" for c in sc.DR4_COLUMNS.values() if c != "source_id")
+    parts = []
+    for k in range(0, len(dr4_ids), chunk):
+        up = Table({"source_id": dr4_ids[k:k + chunk]})
+        q = (f"SELECT o.source_id, {cols} FROM TAP_UPLOAD.ids AS u "
+             f"JOIN {ORBIT_TABLE} AS o ON o.source_id = u.source_id")
+        parts.append(_to_dataframe(svc.run_sync(q, uploads={"ids": up}, maxrec=20 * chunk).to_table()))
+        print(f"orbits {min(k + chunk, len(dr4_ids))}/{len(dr4_ids)}", flush=True)
+    pd.concat(parts, ignore_index=True).to_parquet(DR4_DIR / "orbits.parquet")
+
+
+# ---------------------------------------------------------------------------
+def holm(pvals: dict) -> dict:
+    items = sorted(pvals.items(), key=lambda kv: kv[1]); m = len(items); out = {}; running = 0.0
+    for i, (k, p) in enumerate(items):
+        running = max(running, min(1.0, (m - i) * p)); out[k] = running
+    return out
+
+
+def _auc_pvalue(y, x, n_perm: int = 2000, seed: int = 0):
+    """Two-sided permutation p-value for AUC != 0.5."""
+    from sklearn.metrics import roc_auc_score
+    ok = np.isfinite(x) & np.isfinite(y); y, x = y[ok], x[ok]
+    a = roc_auc_score(y, x); rng = np.random.default_rng(seed)
+    null = np.array([roc_auc_score(rng.permutation(y), x) for _ in range(n_perm)])
+    return a, (np.sum(np.abs(null - 0.5) >= abs(a - 0.5)) + 1) / (n_perm + 1)
+
+
+def score(frozen: pd.DataFrame, neigh: pd.DataFrame, orbits_raw: pd.DataFrame,
+          n_boot: int = 2000) -> dict:
+    """All preregistered analyses. Returns a JSON-serialisable dict."""
+    fz = frozen.set_index("source_id")
+    match = sc.match_dr4(neigh)
+    dr4 = sc.prepare_dr4_orbits(orbits_raw, match)
+    matched = pd.Series(fz.index.isin(match.index), index=fz.index)
+    dr3 = fz[["period", "period_error", "a0_mas", "significance"]]
+    res = {"n_frozen": int(len(fz)), "n_matched": int(matched.sum()),
+           "n_dr4_orbits_matched": int(len(dr4)), "analyses": {}}
+    prim = fz.in_primary_analysis.astype(bool)
+    variants = {"primary_3sigma": dict(n_sigma=3.0, no_orbit_is_zero=True),
+                "sens_2sigma": dict(n_sigma=2.0, no_orbit_is_zero=True),
+                "sens_5sigma": dict(n_sigma=5.0, no_orbit_is_zero=True),
+                "sens_no_orbit_excluded": dict(n_sigma=3.0, no_orbit_is_zero=False)}
+    for vname, kw in variants.items():
+        y = sc.orbit_outcome(dr3, dr4, matched, **kw)
+        block = {"n_Y1": int((y[prim] == 1).sum()), "n_Y0": int((y[prim] == 0).sum()), "auc": {}}
+        for s_ in SCORES:
+            if s_ not in fz: continue
+            a, ci, n = sc.auc_with_ci(y[prim], fz.loc[prim, s_], n_boot=n_boot)
+            block["auc"][s_] = {"auc": a, "ci95": ci, "n": n}
+        for other in ["score_significance", "score_simon_cut"]:
+            d, ci = sc.paired_auc_difference(y[prim], fz.loc[prim, "score_primary"], fz.loc[prim, other], n_boot=n_boot)
+            block[f"primary_minus_{other}"] = {"delta_auc": d, "ci95": ci}
+        if vname == "primary_3sigma":
+            block["by_mass_bin"] = {}
+            for b, g in fz[prim].groupby("mass_bin"):
+                yy = y[g.index]
+                if yy.nunique() == 2:
+                    block["by_mass_bin"][b] = {s_: sc.auc_with_ci(yy, g[s_], n_boot=500)[0] for s_ in SCORES if s_ in g}
+            block["topN_confirmed_primary"] = sc.topn_confirmed_fraction(y[prim], fz.loc[prim, "score_primary"])
+            block["topN_confirmed_significance"] = sc.topn_confirmed_fraction(y[prim], fz.loc[prim, "score_significance"])
+            hyp = {}
+            for h, (col, sign) in HYPOTHESES.items():
+                x = fz.loc[prim, col].to_numpy(float); yy = y[prim].to_numpy(float)
+                ok = np.isfinite(x) & np.isfinite(yy)
+                if ok.sum() < 50 or len(np.unique(yy[ok])) < 2:
+                    hyp[h] = {"col": col, "status": "insufficient data"}; continue
+                a, p = _auc_pvalue(yy[ok], x[ok], n_perm=500)
+                hyp[h] = {"col": col, "predicted_sign": sign, "auc": a, "p_two_sided": p,
+                          "direction_as_predicted": bool(sign == 0 or np.sign(a - 0.5) == sign)}
+            adj = holm({h: v["p_two_sided"] for h, v in hyp.items() if "p_two_sided" in v})
+            for h, v in adj.items(): hyp[h]["p_holm"] = v
+            block["hypotheses"] = hyp
+            # named subsets reported individually
+            sub = fz[fz.subset.isin(["unresolved", "labelled"])].copy(); sub["Y"] = y.reindex(sub.index)
+            block["named_subsets"] = sub[["subset", "score_primary", "candidate_score", "Y"]].reset_index().to_dict("records")
+        res["analyses"][vname] = block
+    return res
+
+
+# ---------------------------------------------------------------------------
+def rehearse(seed: int = 0) -> None:
+    """Pose DR3 as DR4 (identity neighbourhood; same orbits, a0_error = a0/sig),
+    then corrupt 30% of orbits and delete 10%, and check the pipeline reacts."""
+    from gaiadc.paths import INTERIM_DIR
+    from gaiadc.query import CACHE_FILE
+    import tempfile
+    src = FROZEN_FILE
+    if not src.exists():   # pre-freeze: build an in-memory frozen table
+        from gaiadc.freeze import build_frozen
+        d = pd.read_parquet(INTERIM_DIR / "derived.parquet"); F = pd.read_parquet(INTERIM_DIR / "features_full.parquet")
+        frozen = build_frozen(d, F.drop(columns="source_id"), pd.read_csv(REPO_ROOT / "labels" / "labels_v2.csv"),
+                              pd.read_csv(REPO_ROOT / "labels" / "labels_v1.csv"), candidate_source="tail")
+    else:
+        frozen = pd.read_csv(src)
+    raw = pd.read_parquet(CACHE_FILE)
+    rng = np.random.default_rng(seed)
+    neigh = pd.DataFrame({"source_id": raw.source_id + 7, "dr3_source_id": raw.source_id,
+                          "angular_distance": rng.uniform(0, 2, len(raw)), "magnitude_difference": 0.0})
+    from gaiadc.physics import semimajor_axis_from_ti
+    a0 = semimajor_axis_from_ti(raw.a_thiele_innes, raw.b_thiele_innes, raw.f_thiele_innes, raw.g_thiele_innes)
+    orb = pd.DataFrame({"source_id": raw.source_id + 7, "solution_type": raw.nss_solution_type,
+                        "period": raw.period, "period_error": raw.period_error,
+                        "semi_major_axis": a0, "semi_major_axis_error": a0 / raw.significance,
+                        "a_thiele_innes": raw.a_thiele_innes, "b_thiele_innes": raw.b_thiele_innes,
+                        "f_thiele_innes": raw.f_thiele_innes, "g_thiele_innes": raw.g_thiele_innes,
+                        "significance": raw.significance, "gof": raw.goodness_of_fit, "parallax": raw.parallax})
+    t0 = time.time()
+    r_ident = score(frozen, neigh, orb, n_boot=50)
+    blk = r_ident["analyses"]["primary_3sigma"]
+    print(f"[identity] matched {r_ident['n_matched']}/{r_ident['n_frozen']}, DR4 orbits {r_ident['n_dr4_orbits_matched']}, "
+          f"Y1={blk['n_Y1']} Y0={blk['n_Y0']}  ({time.time()-t0:.0f}s)")
+    assert blk["n_Y0"] == 0, "identity rehearsal must confirm every orbit"
+    # corrupted: scale period by x1.5 for 30% ("wrong"), drop 10% ("no DR4 orbit")
+    bad = rng.random(len(orb)) < 0.30; gone = rng.random(len(orb)) < 0.10
+    orb2 = orb.copy(); orb2.loc[bad, "period"] *= 1.5; orb2 = orb2[~gone]
+    r_bad = score(frozen, neigh, orb2, n_boot=50)
+    b2 = r_bad["analyses"]["primary_3sigma"]
+    frac0 = b2["n_Y0"] / (b2["n_Y0"] + b2["n_Y1"])
+    exp = 1 - 0.9 * 0.7
+    print(f"[corrupted] Y1={b2['n_Y1']} Y0={b2['n_Y0']}  fraction not confirmed {frac0:.3f} (expected ~{exp:.3f})")
+    assert abs(frac0 - exp) < 0.02
+    print("[corrupted] AUC primary (should be ~0.5, corruption is random):",
+          round(b2["auc"]["score_primary"]["auc"], 3))
+    print("rehearsal passed")
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(); sub = ap.add_subparsers(dest="cmd", required=True)
+    f = sub.add_parser("fetch"); f.add_argument("--tap", required=True)
+    sub.add_parser("score"); sub.add_parser("rehearse")
+    a = ap.parse_args()
+    if a.cmd == "fetch":
+        fetch(a.tap)
+    elif a.cmd == "score":
+        r = score(pd.read_csv(FROZEN_FILE), pd.read_parquet(DR4_DIR / "neighbourhood.parquet"),
+                  pd.read_parquet(DR4_DIR / "orbits.parquet"))
+        RESULTS_FILE.parent.mkdir(exist_ok=True)
+        RESULTS_FILE.write_text(json.dumps(r, indent=1, default=float))
+        print(f"wrote {RESULTS_FILE}")
+    else:
+        rehearse()
+
+
+if __name__ == "__main__":
+    main()
