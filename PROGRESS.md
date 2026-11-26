@@ -197,6 +197,26 @@ and why, and the next steps.
   thermal/coronal spectrum, not an accretion power law. Consistent with
   log Lx/Lbol -3.8, so an ACTIVE STAR. Exact 5XMM band energies not
   verified here; a quantitative XSPEC fit remains for the user.
+- XMM SPECTRAL FIT WITHOUT HEASOFT (`xmm_fit.py`: forward folding with PPS
+  SRSPEC/BGSPEC/SRCARF + canned RMFs from the XMM CCF extras/responses
+  directory; Poisson/Cash likelihood with scaled background; power law vs
+  bremsstrahlung; no lines, no absorption). VALIDATED on simulated
+  spectra: parameters recovered; the model choice is usually correct.
+  3397077345955454080 = source #2 in obs 0820311001 and #1 in obs
+  0861170101 (1.5-1.8"):
+    faint epoch, pn (241 cts): PL Gamma 1.61 preferred (dC 15.6)
+    BRIGHT epoch, pn+MOS (1454 cts): bremss kT 1.97 +/- 0.08 keV preferred
+      (dC 21.5)
+    both epochs jointly (1839 cts): PL 1.87 nominally preferred (dC 10.8),
+      but the profile CI collapsed, i.e. the 7-parameter Nelder-Mead is
+      UNRELIABLE.
+  The source varied ~5x between epochs (flare-like). The bright-epoch ~2 keV
+  plasma, the variability and log Lx/Lbol -3.8 all point to a FLARING
+  ACTIVE STAR. Not definitive: needs a multi-T APEC + absorption fit in
+  XSPEC.
+  CORRECTION: the earlier "HR3 -0.65 means soft coronal" reading was naive.
+  Catalogue hardness ratios are in counts, and the EPIC effective area
+  falls steeply above ~2 keV, so hard spectra also give negative HR3.
 - ARCHIVAL X-RAY SPECTRA AVAILABLE (data/interim/xray_archival_observations.csv):
   - 3397077345955454080 (MH MS, P_fit 82 d, M2_fit 3.0): ~1900 EPIC
     counts (5XMM J053231.0+170502, 27 ks). Enough for an XSPEC test of
