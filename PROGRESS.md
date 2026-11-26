@@ -131,6 +131,15 @@ and why, and the next steps.
     5.15 d. Both spun up, consistent with their refutations.
   - Caveat: 21" TESS pixels, so neighbours may contribute; check
     contamination.
+  - CONTAMINATION CHECK (Gaia neighbours within 42"; needed neighbour
+    amplitude = A_obs * (1 + r) / r). Detected group: 1321226124589490944
+    (97%), 5226674761983825792 (46%), 6281177228434199296 (40%) are
+    probably intrinsic; 5954979508893805056 (20%) is likely intrinsic;
+    5839182174066052224 (neighbour 0.8 mag fainter at 12", 4.7%) is
+    AMBIGUOUS. All 3 control fast rotators need only 2-5% (plausible
+    blends). Secure cases: ~4/18 vs 0/30, but that cut was chosen post
+    hoc, so no p-value is claimed; the full control run decides.
+    `contamination()` was added to triage_tess.py (plausible if < 10%).
   - To firm up: run all ~340 X-ray-undetected MH candidates in the
     footprint plus our candidates (~2-3 h); contamination check.
 - Remaining next steps:

@@ -114,9 +114,11 @@ def summarise(rows):
 
 
 def main() -> None:
-    import time
+    import argparse, time
+    ap = argparse.ArgumentParser(); ap.add_argument("--n-control", type=int, default=30)
+    n_control = ap.parse_args().n_control
     warnings.filterwarnings("ignore")
-    T = targets()
+    T = targets(n_control=n_control)
     print(T.group.value_counts().to_dict(), flush=True)
     cache = INTERIM_DIR / "triage_tess_rows.csv"
     done = pd.read_csv(cache) if cache.exists() else pd.DataFrame(columns=["source_id"])
@@ -143,3 +145,29 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
+
+# ---------------------------------------------------------------------------
+# Blend contamination: could a Gaia neighbour produce the TESS signal?
+# ---------------------------------------------------------------------------
+CONTAM_RADIUS_ARCSEC = 42.0       # ~2 TESS pixels (21"/px)
+CONTAM_PLAUSIBLE_AMP_PCT = 10.0   # a neighbour needing < 10% intrinsic amplitude is a plausible blend
+
+
+def contamination(source_id: int, amp_ppt: float, svc=None) -> dict:
+    """For the brightest Gaia neighbour within 42", the amplitude it would need to
+    produce the observed blended amplitude: A_nb = A_obs * (1 + r) / r, where
+    r = F_nb / F_target. 'plausible_blend' if any neighbour needs < 10%."""
+    from gaiadc.query_extra import make_service
+    svc = svc or make_service()
+    q = (f"SELECT n.source_id, n.phot_g_mean_mag, DISTANCE(POINT('ICRS', t.ra, t.dec), POINT('ICRS', n.ra, n.dec))*3600 AS sep "
+         f"FROM gaiadr3.gaia_source AS t JOIN gaiadr3.gaia_source AS n ON 1 = CONTAINS(POINT('ICRS', n.ra, n.dec), "
+         f"CIRCLE('ICRS', t.ra, t.dec, {CONTAM_RADIUS_ARCSEC / 3600})) WHERE t.source_id = {int(source_id)}")
+    nb = svc.run_sync(q).to_table().to_pandas()
+    tg = nb.loc[nb.source_id == source_id, "phot_g_mean_mag"].iloc[0]
+    nb = nb[nb.source_id != source_id]
+    if nb.empty:
+        return {"needed_amp_pct": np.inf, "plausible_blend": False}
+    r = 10 ** (-0.4 * (nb.phot_g_mean_mag - tg))
+    need = 0.1 * amp_ppt * (1 + r) / r
+    return {"needed_amp_pct": float(need.min()), "plausible_blend": bool(need.min() < CONTAM_PLAUSIBLE_AMP_PCT)}
