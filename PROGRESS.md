@@ -63,6 +63,34 @@ and why, and the next steps.
 - Labelled: refuted 2/14 detected vs reliable 0/17 (Fisher p ~ 0.2,
   suggestive only). L_X of 1e29-1e30 is typical of coronally active stars,
   so detection is a red flag for a luminous/active companion.
+- SHORTLIST DEPENDS ON THE MODEL: the pre-cut pool (M2 >= 1.4, AMRF > 0.6,
+  not vetoed, unstudied) has 329 sources; the top 69 by tail / primary /
+  logistic / v2feat / significance overlap only 38-48 with the original
+  list. 35 are in ALL lists (robust core: data/interim/shortlist_robust_core.csv);
+  102 are in ANY. Triage the union of 102, and treat the core as highest
+  confidence.
+- Lessons from the X-ray-detected sources (log Lx/Lbol via the Mamajek BC):
+  - refuted 6281177228434199296: -4.25, gof_resid +2.6, log_rv_ratio -0.92
+    (Simon+2026 RV orbit: 273 d, not Gaia's 154 d);
+  - refuted 5839182174066052224: -3.50, e = 0.90, gof_resid +2.2;
+  - shortlist 5226674761983825792: -4.77 but a CLEAN fit (gof_resid -3.8)
+    and an RV-consistent orbit (log_rv_ratio -0.03), dm_ms -1.0
+    (overluminous: subgiant or luminous companion). WORTH A CLOSER LOOK.
+  - Physics: high Lx/Lbol needs fast rotation (P_rot of days), but these
+    orbits (150-530 d) cannot tidally spin the star up, which hints at a
+    hidden tight inner binary (hierarchical triple, a known impostor).
+    Heuristic rule (to be tested): active + long period + poor fit ->
+    likely triple; active + clean RV-consistent orbit -> inspect.
+- Muller-Horn X-ray (eRASS1): 349/668 covered, 3 detected; none in the
+  An & Gu 2026 PDF text:
+  - 5954979508893805056 (RGB, R = 4.4 Rsun, M2_fit 4.7, P_fit 182 d):
+    L_X 1.2e31, log Lx/Lbol -3.4 (near saturation), Gaia RV spread
+    86 km/s. Locked rotation at 182 d would be only ~1.2 km/s, so it is
+    either an active giant spun up by something else, or accretion.
+    MOST INTERESTING OBJECT SO FAR.
+  - 5859795474474555264 (MS, P_fit 35 d, M2_fit 4.1): L_X 1.5e30, -3.8.
+  - 6631448888216229760 (MS, P_fit 85 d, M2_fit 8.2): 12.3" separation
+    (loose), -4.2.
 - IR hidden-light test (`triage_ir.py`, G-Ks excess vs the Mamajek dwarf
   locus, 2MASS from the ARI `twomass` table): VALIDATION FAILED. AUC 0.48
   for luminous SBX SB2 vs El-Badry confirmed-dark (n = 66). BH1 (no
