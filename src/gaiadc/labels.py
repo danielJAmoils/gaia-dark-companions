@@ -120,3 +120,80 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
+
+# ---------------------------------------------------------------------------
+# labels_v2: add independent spectroscopic orbits from SBX (Merle+2026)
+# ---------------------------------------------------------------------------
+SBX_URL = "https://vizier.cfa.harvard.edu/ftp/cats/B/sbx/"   # VizieR B/sbx (CfA mirror)
+SBX_DIR = DATA_DIR / "external" / "sbx"
+LABELS_V2_FILE = REPO_ROOT / "labels" / "labels_v2.csv"
+SBX_REL_TOL_P = 0.10     # Merle+2026 Sect. 4.1: "relative period and absolute eccentricity
+SBX_ABS_TOL_E = 0.10     #   differences not exceeding 10%" define their reliable common sample
+SBX_MAX_REL_PERR = 0.10  # ignore SBX orbits whose own period is uncertain by > 10%
+SBX_MIN_BIB_YEAR_EXCLUDED = 2022  # orbits published >= 2022 might use Gaia DR3 astrometry: excluded
+SBX_DIFFERENT_ORBIT_FACTOR = 3.0  # periods differing by > x3: likely a DIFFERENT orbit of a multiple
+                                  # (e.g. SBX inner pair vs Gaia outer orbit) -> excluded, not "wrong"
+
+
+def sbx_labels() -> pd.DataFrame:
+    """Label DR3 orbits that have an SBX spectroscopic orbit for the same system
+    (Gaia DR3 identifier in SBX alias.dat).
+
+    Rule, fixed before any cross-validation on these labels:
+      * candidate SBX orbits: all orbits of the matched SBX system, excluding
+        those with bibcode year >= 2022 (possible Gaia DR3 input) and those
+        with relative period error > 10%.
+      * orbit_ok = 1 if some candidate orbit has |P_G/P_S - 1| <= 0.10 AND
+        |e_G - e_S| <= 0.10 (the Merle+2026 criterion);
+        orbit_ok = 0 if NO candidate orbit has |P_G/P_S - 1| <= 0.10 (wrong
+        period), unless every candidate differs by more than a factor 3, in
+        which case SBX likely describes a different orbit of a hierarchical
+        system (NaN). Added 26 Nov after inspecting the 16 disagreements
+        (one case: P_G = 454 d vs an SBX inner orbit of 0.42 d), and before
+        any cross-validation on these labels.
+        NaN otherwise (period agrees but eccentricity does not).
+      * dark_ok = NaN (SBX says nothing about companion darkness), except
+        0 when the SBX orbit is double-lined (K2 present): luminous companion.
+    """
+    orb = pd.read_parquet(SBX_DIR / "orbits.parquet")
+    g = pd.read_parquet(SBX_DIR / "gaia_dr3_alias.parquet")
+    from gaiadc.query import CACHE_FILE
+    d = pd.read_parquet(CACHE_FILE, columns=["source_id", "period", "eccentricity"])
+    m = g.merge(d, on="source_id").merge(orb, on="Seq", suffixes=("", "_sbx"))
+    year = m.BibCode.astype(str).str[:4].astype(int)
+    rel_perr = m.e_Per / m.Per
+    m = m[(year < SBX_MIN_BIB_YEAR_EXCLUDED) & ~(rel_perr > SBX_MAX_REL_PERR)]
+    m = m.assign(dp=(m.period / m.Per - 1).abs(), de=(m.eccentricity - m.ecc).abs(),
+                 sb2=m.K2.notna())
+    rows = []
+    for sid, grp in m.groupby("source_id"):
+        p_ok = grp.dp <= SBX_REL_TOL_P
+        both = p_ok & (grp.de <= SBX_ABS_TOL_E)
+        best = grp.loc[grp.dp.idxmin()]
+        if both.any():
+            o, why = 1, "SBX period and e agree"
+        elif not p_ok.any():
+            ratio = np.maximum(grp.period / grp.Per, grp.Per / grp.period)
+            if (ratio > SBX_DIFFERENT_ORBIT_FACTOR).all():
+                o, why = np.nan, "SBX orbit is likely a different orbit (period ratio > 3)"
+            else:
+                o, why = 0, "SBX period disagrees"
+        else:
+            o, why = np.nan, "SBX period agrees, e disagrees"
+        dk = 0 if grp.sb2.any() else np.nan
+        rows.append((sid, o, dk, "SBX " + str(best.BibCode).strip(),
+                     f"{why}: P_G={best.period:.2f} d, P_S={best.Per:.2f} d, "
+                     f"e_G={best.eccentricity:.2f}, e_S={best.ecc:.2f}"
+                     + ("; SB2 (luminous companion)" if grp.sb2.any() else "")))
+    return pd.DataFrame(rows, columns=["source_id", "orbit_ok", "dark_ok", "reference", "evidence"])
+
+
+def build_labels_v2() -> pd.DataFrame:
+    """v1 labels take precedence; SBX labels are added for sources not in v1."""
+    v1 = build_labels()
+    sbx = sbx_labels()
+    sbx = sbx[~sbx.source_id.isin(v1.source_id)]
+    lab = pd.concat([v1, sbx], ignore_index=True)
+    assert lab.source_id.is_unique
+    return lab

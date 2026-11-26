@@ -91,3 +91,16 @@ def test_alias_crowding_detects_injected_cluster():
     c = ft.alias_crowding(lp, l, b, radius_deg=5.0)
     assert c[:6].min() > 4                       # injected cluster: P < 1e-4
     assert np.percentile(c[6:], 99) < 2.5        # background is unremarkable
+
+
+def test_labels_v2_integrity():
+    lm = pytest.importorskip("gaiadc.labels")
+    if not (lm.SBX_DIR / "orbits.parquet").exists() or not (lm.EB26_TABLES / "table7_astrometric_candidates.csv").exists():
+        pytest.skip("SBX or El-Badry tables not downloaded")
+    v2 = lm.build_labels_v2().set_index("source_id")
+    v1 = lm.build_labels().set_index("source_id")
+    # v1 labels unchanged inside v2
+    pd.testing.assert_series_equal(v2.loc[v1.index, "orbit_ok"], v1.orbit_ok, check_names=False)
+    assert v2.orbit_ok.notna().sum() >= 200
+    # the triple (SBX inner 0.42 d orbit vs Gaia 454 d) must not be labelled wrong
+    assert np.isnan(v2.loc[1325067886936436224, "orbit_ok"])
