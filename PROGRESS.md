@@ -29,10 +29,21 @@ and why, and the next steps.
 - Faculty outreach postponed. First check what EXISTING archival data
   covers the candidates.
 
+### Pre-freeze hardening (done)
+- freeze.py validates before writing; requirements-lock.txt; README
+  reproduction steps; prereg notes software versions and the giant-mass
+  limitation.
+- NOTE: the GitHub repo is PRIVATE, so its timestamps are not publicly
+  verifiable. Before 2 Dec: make it public and/or deposit on Zenodo/OSF
+  (user's decision).
+- CDS (SIMBAD/VizieR/XMatch) was unreachable at ~03:00 on 26 Nov; retry
+  the SIMBAD check of the 69-source shortlist (data/interim/shortlist_dr3.csv)
+  later. None of the 69 appear in our downloaded papers.
+
 ### Next
 1. User reviews PREREGISTRATION.md, then: python -m gaiadc.freeze; put
    the SHA-256 in PREREGISTRATION.md; commit and push BEFORE 2 Dec.
-   Optional Zenodo/OSF deposit.
+   Make the repo public and/or deposit on Zenodo/OSF.
 2. Phase 2: archival-coverage survey of the ~70 shortlisted candidates
    plus the 24 unresolved (RV surveys, GALEX, eROSITA, Chandra/XMM,
    TESS/ZTF); cross-check against Shahaf+2023/2024 catalogues.
