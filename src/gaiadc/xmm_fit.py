@@ -86,16 +86,26 @@ def fit_joint(datasets, emin=0.3, emax=8.0):
                 mu = np.clip(10 ** ln * (shp(d["E"], q) * d["dE"] * d["A"]) @ d["R"] * d["T"] + d["bexp"], 1e-12, None)
                 c = d["C"]; tot += 2 * np.sum(mu - c + np.where(c > 0, c * np.log(np.where(c > 0, c, 1) / mu), 0))
             return tot
-        best = None
-        for q0 in ([1.5, 2.5, 3.5] if name == "powerlaw" else [0.5, 1.0, 3.0]):
-            r = minimize(cstat, [q0] + [-3.0] * len(D), method="Nelder-Mead",
-                         options={"maxiter": 20000, "xatol": 1e-5, "fatol": 1e-5})
-            if best is None or r.fun < best.fun: best = r
+        # Profile the per-spectrum norms (1-D bounded fits) inside a 1-D search on
+        # the shared shape parameter: robust, unlike a 7-D Nelder-Mead.
+        from scipy.optimize import minimize_scalar
+        def prof_norms(q):
+            lns = []
+            for d in D:
+                def c1(ln, d=d):
+                    mu = np.clip(10 ** ln * (shp(d["E"], q) * d["dE"] * d["A"]) @ d["R"] * d["T"] + d["bexp"], 1e-12, None)
+                    c = d["C"]; return 2 * np.sum(mu - c + np.where(c > 0, c * np.log(np.where(c > 0, c, 1) / mu), 0))
+                lns.append(minimize_scalar(c1, bounds=(-9, 1), method="bounded", options={"xatol": 1e-6}).x)
+            return np.array(lns)
+        lo, hi = (0.5, 5.0) if name == "powerlaw" else (0.1, 15.0)
+        r = minimize_scalar(lambda q: cstat(np.r_[q, prof_norms(q)]), bounds=(lo, hi), method="bounded",
+                            options={"xatol": 1e-4})
+        class _B: pass
+        best = _B(); best.x = np.r_[r.x, prof_norms(r.x)]; best.fun = cstat(best.x)
         # 1-sigma on the shape parameter from Delta C = 1 (profile over norms)
         q_best = best.x[0]; grid = np.linspace(q_best * 0.6, q_best * 1.4, 41); prof = []
         for q in grid:
-            rr = minimize(lambda ln: cstat(np.r_[q, ln]), best.x[1:], method="Nelder-Mead", options={"maxiter": 4000})
-            prof.append(rr.fun)
+            prof.append(cstat(np.r_[q, prof_norms(q)]))
         prof = np.array(prof); ok = grid[prof <= best.fun + 1.0]
         out[name] = {"cstat": float(best.fun), "param": float(q_best),
                      "param_1sig": (float(ok.min()), float(ok.max())) if len(ok) else (np.nan, np.nan),

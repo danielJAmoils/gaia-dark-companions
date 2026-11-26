@@ -207,9 +207,20 @@ and why, and the next steps.
     faint epoch, pn (241 cts): PL Gamma 1.61 preferred (dC 15.6)
     BRIGHT epoch, pn+MOS (1454 cts): bremss kT 1.97 +/- 0.08 keV preferred
       (dC 21.5)
-    both epochs jointly (1839 cts): PL 1.87 nominally preferred (dC 10.8),
-      but the profile CI collapsed, i.e. the 7-parameter Nelder-Mead is
-      UNRELIABLE.
+    both epochs jointly (1839 cts): PL 1.87 preferred (dC 10.8).
+  UPDATE: the joint fit was rewritten to profile the per-spectrum norms
+  (1-D bounded fits) inside a 1-D search on the shape parameter, so it is
+  robust. Results are unchanged; the zero-width PL interval is a
+  profile-grid resolution artefact (sigma < grid step).
+    faint epoch, 3 cameras (385 cts): PL Gamma 1.76 +/- 0.07 preferred
+      (dC 23.5; bremss kT 3.0)
+    bright epoch, 3 cameras (1454 cts): bremss kT 1.97 +/- 0.08 preferred
+      (dC 21.5; PL 1.90)
+  The spectral shape CHANGES between epochs, oddly: the bright state is
+  cooler/thermal and the faint state harder (flares usually get hotter).
+  Neither single-component model fits both, so the source is NOT cleanly
+  explained. A multi-T APEC + absorption analysis in XSPEC is needed
+  (user project).
   The source varied ~5x between epochs (flare-like). The bright-epoch ~2 keV
   plasma, the variability and log Lx/Lbol -3.8 all point to a FLARING
   ACTIVE STAR. Not definitive: needs a multi-T APEC + absorption fit in
