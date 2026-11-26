@@ -142,6 +142,16 @@ and why, and the next steps.
     `contamination()` was added to triage_tess.py (plausible if < 10%).
   - To firm up: run all ~340 X-ray-undetected MH candidates in the
     footprint plus our candidates (~2-3 h); contamination check.
+- ARCHIVAL X-RAY SPECTRA AVAILABLE (data/interim/xray_archival_observations.csv):
+  - 3397077345955454080 (MH MS, P_fit 82 d, M2_fit 3.0): ~1900 EPIC
+    counts (5XMM J053231.0+170502, 27 ks). Enough for an XSPEC test of
+    tbabs*apec (coronal) vs tbabs*powerlaw (accretion) with Cash
+    statistics. FOR THE USER (HEASoft/XSPEC not installed here).
+  - 4054409682448019456: ~295 counts (crude spectrum). Others 14-112
+    counts: hardness ratios only. Our shortlist 6125227275168177792: ~40.
+  - The xmmssc `obsid` column came back empty: find the observations by
+    position in the XMM archive. CSC: 1-3 ACIS observations each for
+    1321226124589490944, 6004748219827974784, 5329937870413476352.
 - Remaining next steps:
   archival XMM/Chandra spectra for the ~12 with pointed data (XSPEC);
   GALAH/RAVE spectra for activity lines; DR4 epoch RVs on 2 Dec.
