@@ -224,6 +224,19 @@ and why, and the next steps.
       their DR2 source_id, so look up gaiadr2.gaia_source by id, verify
       by position and G, and use dr2_neighbourhood only for the rest.
 
+- **DR2->DR3 forward model (26 Nov), demoted to EXPLORATORY.**
+  - Works: BH2 dchi2 = +39.9; the test is informative for 26% of orbits
+    (88% of P > 1000 d, 0% of P < 500 d); among informative orbits, 96.6%
+    show the predicted shift.
+  - BUT DR2's 22 months are a subset of DR3's own data, so this is mostly
+    a self-consistency check of the DR3 fit (overlaps with GoF), not
+    independent validation. Label AUC 0.69 on 23 testable sources; refuted
+    orbits often pass (real binaries, wrong parameters).
+  - User agreed to drop it from the preregistered hypotheses. The code is
+    reusable for an independent Hipparcos-Gaia version (phase 2).
+  - Retracted claim: "independent confirmation of 96.6% of long-period
+    orbits".
+
 ### Next
 - Milestone 7. Define the DR4 scoring rules precisely (cross-match,
   "consistent orbit", missing sources, primary/secondary metrics), then

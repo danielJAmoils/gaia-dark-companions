@@ -74,7 +74,7 @@ All analyses use `in_primary_analysis == True` unless stated otherwise. The code
 - the same metrics for `score_gbt_v2`;
 - all metrics restricted to the labelled subset, reported separately.
 
-**Failure-mode hypotheses** (direction stated in advance; Holm–Bonferroni across H2–H9):
+**Failure-mode hypotheses** (direction stated in advance; Holm–Bonferroni across the seven listed). The numbering skips H6: the DR2–DR3 proper-motion check (`hyp_dr2_dchi2`) was demoted to **exploratory**, because DR2's 22 months are a subset of DR3's own data. It is therefore mostly a self-consistency check of the DR3 fit, overlapping with goodness of fit, and not independent validation.
 
 | ID | Feature | Mechanism | Predicted direction |
 |---|---|---|---|
@@ -82,7 +82,6 @@ All analyses use `in_primary_analysis == True` unless stated otherwise. The code
 | H3 | `hyp_gof_resid` | Fit quality relative to stars of the same G (raw GoF is inflated for G < 13) | higher → less often confirmed |
 | H4 | `hyp_log_crowd_p` | Sky-and-period clustering from scanning-law aliasing (Halbwachs et al. 2023; Holl et al. 2023b) | higher → less often confirmed |
 | H5 | `hyp_log_rv_ratio` | Gaia RV spread compared with the predicted 2K (bright stars only) | closer to 0 (higher) → more often confirmed |
-| H6 | `hyp_dr2_dchi2` | The DR3 orbit predicts the DR2−DR3 proper-motion shift | higher → more often confirmed |
 | H7 | `hyp_ipd_align` | A blend-induced orbit aligns with the image elongation (Lindegren et al. 2021; Holl et al. 2023b) | `<direction fixed before freeze, from the population distribution>` |
 | H8 | `hyp_plx_consistency` | Orbital vs single-star parallax | exploratory, two-sided |
 | H9 | `hyp_dist_1yr_dex` | Coupling with the 1-yr parallax motion | lower → less often confirmed |
@@ -99,7 +98,6 @@ All analyses use `in_primary_analysis == True` unless stated otherwise. The code
 - DR4 includes DR3's 34 months, so DR4 is not fully independent of DR3. Persistent systematics (for example a stable blend) could "confirm" a spurious orbit.
 - "Not confirmed" mixes genuinely spurious solutions with real binaries whose DR3 parameters were wrong. Simon et al. find about 75% of refuted candidates are real binaries.
 - The labels are few (69) and selected from the extreme tail, so scores for the bulk of the catalogue are extrapolations. Measuring how well they extrapolate is part of the purpose of this test.
-- The DR2−DR3 forward model assumes uniform random visit times, because DR3 epoch data are not public.
 
 ## 8. Named subset: unresolved candidates (24)
 

@@ -22,6 +22,7 @@ import time
 import numpy as np
 import pandas as pd
 import pyvo
+import requests
 from astropy.table import Table
 
 from gaiadc.paths import RAW_DIR, ensure_dirs
@@ -49,12 +50,62 @@ QUERIES = {
 }
 
 
+def run_async_retry(service, adql, uploads, maxrec, retries: int = 4, timeout: int = 1800):
+    """Run as an ASYNC job (cancellable server-side); on any failure delete the job,
+    wait, and retry. Keeps our footprint on the shared mirror small."""
+    for attempt in range(retries):
+        job = None
+        try:
+            job = service.submit_job(adql, uploads=uploads, maxrec=maxrec)
+            job.run()
+            job.wait(phases=["COMPLETED", "ERROR", "ABORTED"], timeout=timeout)
+            job.raise_if_error()
+            return job.fetch_result()
+        except Exception as e:  # network drop, timeout, server error
+            _log(f"attempt {attempt + 1} failed: {type(e).__name__}: {str(e)[:120]}")
+            time.sleep(30 * (attempt + 1))
+        finally:
+            if job is not None:
+                try:
+                    job.delete()
+                except Exception:
+                    pass
+    raise RuntimeError("query failed after retries")
+
+
+class _TimeoutSession(requests.Session):
+    """requests.Session with a default timeout: pyvo's sync queries otherwise
+    wait forever on a hung server response (seen 26 Nov: one chunk hung 30+ min)."""
+    def __init__(self, timeout=(30, 600)):
+        super().__init__(); self._timeout = timeout
+    def request(self, *a, **kw):
+        kw.setdefault("timeout", self._timeout)
+        return super().request(*a, **kw)
+
+
+def make_service():
+    return pyvo.dal.TAPService(TAP_URL, session=_TimeoutSession())
+
+
+def run_sync_retry(service, adql, uploads, maxrec, retries: int = 4):
+    """Synchronous query with retries. (Nov 26: the mirror's async queue was
+    jammed, with jobs stuck QUEUED for > 30 min, while sync upload joins were
+    fast, so sync is used; chunks are kept small so each request is short.)"""
+    for attempt in range(retries):
+        try:
+            return service.run_sync(adql, uploads=uploads, maxrec=maxrec)
+        except Exception as e:
+            _log(f"attempt {attempt + 1} failed: {type(e).__name__}: {str(e)[:120]}")
+            time.sleep(30 * (attempt + 1))
+    raise RuntimeError("query failed after retries")
+
+
 def fetch_extra(chunk: int = 5_000) -> dict[str, pd.DataFrame]:
     ensure_dirs()
     parts_dir = RAW_DIR / "parts_extra"
     parts_dir.mkdir(exist_ok=True)
     ids = np.sort(pd.read_parquet(CACHE_FILE, columns=["source_id"]).source_id.to_numpy(np.int64))
-    service = pyvo.dal.TAPService(TAP_URL)
+    service = make_service()
     n_chunks = -(-len(ids) // chunk)
     out = {}
     for key, adql in QUERIES.items():
@@ -67,7 +118,7 @@ def fetch_extra(chunk: int = 5_000) -> dict[str, pd.DataFrame]:
                 parts.append(pd.read_parquet(f)); continue
             t0 = time.time()
             up = Table({"source_id": ids[k * chunk:(k + 1) * chunk]})
-            res = service.run_sync(adql, uploads={"ids": up}, maxrec=10 * chunk)
+            res = run_sync_retry(service, adql, {"ids": up}, 10 * chunk)
             part = _to_dataframe(res.to_table())
             part.to_parquet(f, index=False); parts.append(part)
             _log(f"{key}: chunk {k + 1}/{n_chunks}, {len(part)} rows, {time.time() - t0:.1f} s")
@@ -89,9 +140,13 @@ def fetch_dr2_fallback(dr2_same_id: pd.DataFrame) -> pd.DataFrame:
     _log(f"dr2 fallback: {len(missing)} sources via dr2_neighbourhood")
     q = ("SELECT u.source_id, n.dr2_source_id, n.angular_distance, n.magnitude_difference "
          "FROM TAP_UPLOAD.ids AS u JOIN gaiadr3.dr2_neighbourhood AS n ON n.dr3_source_id = u.source_id")
-    service = pyvo.dal.TAPService(TAP_URL)
-    nb = _to_dataframe(service.run_sync(q, uploads={"ids": Table({"source_id": missing})},
-                                        maxrec=20 * len(missing)).to_table())
+    service = make_service()
+    parts = []
+    for k in range(0, len(missing), 1000):   # small sync requests
+        r = run_sync_retry(service, q, {"ids": Table({"source_id": missing[k:k + 1000]})}, 20000)
+        parts.append(_to_dataframe(r.to_table()))
+        _log(f"dr2 fallback: {min(k + 1000, len(missing))}/{len(missing)}")
+    nb = pd.concat(parts, ignore_index=True)
     nb.to_parquet(FALLBACK_FILE, index=False)
     return nb
 
