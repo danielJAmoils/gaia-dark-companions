@@ -5,6 +5,52 @@ and why, and the next steps.
 
 ---
 
+## 2026-11-26 (03:00-04:00, autonomous while the user slept): labels_v2 from SBX
+
+### Done
+- SBX (Merle+2026, arXiv:2602.17870, MNRAS 547; VizieR B/sbx, fetched from
+  the CfA mirror because CDS was down). Verified in the paper: 4,003 SB9
+  systems, 3,976 with Gaia DR3 ids; 827 overlap Gaia NSS, 655 reliable by
+  a 10% P/e criterion.
+- 231 of OUR DR3 orbits have an SBX orbit. The labelling rule (Merle
+  criterion; orbits published >= 2022 excluded as possible Gaia input;
+  P ratio > 3 = different orbit of a multiple) was fixed and the labels
+  were COMMITTED (2a5c05e) before any CV.
+- One rule change, made before CV after inspecting the disagreements: a
+  triple with Gaia P = 454 d vs an SBX inner orbit of 0.42 d is excluded,
+  not labelled wrong.
+- labels_v2: 278 orbit labels (233 reliable, 45 wrong) >= 200, so under
+  the pre-specified rule the PRIMARY model = the same GBT/v1 features
+  retrained on labels_v2.
+
+### Results
+- Out-of-sample: the v1 (tail-trained) model on the 207 SBX labels scores
+  AUC 0.81 [0.69, 0.91] vs SIGNIFICANCE 0.97 [0.94, 0.99]. The tail model
+  generalises worse than raw significance (selection bias confirmed on
+  independent data).
+- The Simon+2026 cut scores AUC 0.59 on SBX (median G = 8.3). GoF <= 4
+  penalises bright stars, as predicted from the gof_resid analysis.
+- CV on labels_v2: GBT 0.948 +/- 0.030 vs significance 0.950 +/- 0.032.
+  A genuine tie, now with tight error bars.
+- By label subset (tail n=69 / SBX n=207):
+  primary 0.867/0.965; tail model 0.905/0.806; v2feat 0.874/0.967;
+  significance 0.882/0.971; Simon 0.880/0.586.
+- In the >= 3 Msun bin, the new primary ranks two REFUTED high-significance
+  sources (3509370326763016704, sig 76; 6281177228434199296, sig 24) above
+  BH2 and BH1. The tail model ranks BH2/BH1 above them.
+
+### DECISION NEEDED (user)
+- Which score drives `candidate_score` (secondary test, compact-object
+  tail)? Options: (a) keep the primary (rule-consistent); (b) tail model
+  (domain-matched; must be disclosed as chosen after seeing the in-bin
+  ranks); (c) freeze both and designate one. Claude's suggestion: (c) with
+  (a) designated, to stay strictly rule-consistent, and report (b) as
+  secondary.
+- The validate_frozen BH in-bin rank assertion was replaced by a printout
+  (rank depends on this decision).
+
+---
+
 ## 2026-11-26 (night): Session 1 continued: freeze ready
 
 ### Done

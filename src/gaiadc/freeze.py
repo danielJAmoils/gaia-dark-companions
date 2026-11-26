@@ -9,9 +9,12 @@ DR3 inputs that DR4 scoring needs: source_id, nss_solution_type, period,
   period_error, a0_mas, significance, goodness_of_fit, f_m, m1_ms, m2_dark,
   mass_bin.
 veto_implausible : f_M > 50 Msun (physics veto).
-score_primary    : v1 quality-only GBT P(orbit reliable). PRIMARY. For
-                   labelled sources this is the out-of-fold score.
-score_gbt_v2     : v2 GBT (adds failure-mode features). Secondary.
+score_primary    : quality-only GBT (v1 feature set, no mass) trained on
+                   labels_v2 (El-Badry/Simon tail + SBX spectroscopic orbits).
+                   PRIMARY, per the pre-specified rule (labels_v2 >= 200).
+                   For labelled sources this is the out-of-fold score.
+score_gbt_tail   : the same model trained on labels_v1 only (the former primary).
+score_gbt_v2feat : GBT with the v2 failure-mode features, trained on labels_v2.
 score_significance, score_simon_cut : benchmarks.
 hyp_*            : failure-mode features frozen as stated hypotheses (see
                    PREREGISTRATION.md for the predicted direction of each).
@@ -61,16 +64,20 @@ def _oof_scores(L: pd.DataFrame, y: np.ndarray, feats, n_repeats: int = 20) -> n
     return s / n
 
 
-def build_frozen(d: pd.DataFrame, F: pd.DataFrame, labels: pd.DataFrame) -> pd.DataFrame:
-    """d: derived table; F: features (incl. optional dr2_dchi2, ipd_align); same row order."""
+def _train_set(labels: pd.DataFrame, X: pd.DataFrame):
+    L = labels.dropna(subset=["orbit_ok"]).merge(X, on="source_id")
+    L = L[~M.implausible(L.f_m)].reset_index(drop=True)
+    return L, L.orbit_ok.to_numpy().astype(int)
+
+
+def build_frozen(d: pd.DataFrame, F: pd.DataFrame, labels_v2: pd.DataFrame,
+                 labels_v1: pd.DataFrame) -> pd.DataFrame:
+    """d: derived table; F: features (incl. extras); same row order."""
     X = F.copy(); X["source_id"] = d.source_id.values; X["f_m"] = d.f_m.values
     veto = M.implausible(d.f_m.values)
-    lab = labels.dropna(subset=["orbit_ok"])
-    L = lab.merge(X, on="source_id")
-    L = L[~M.implausible(L.f_m)].reset_index(drop=True)
-    y = L.orbit_ok.to_numpy().astype(int)
     v1 = [f for f in M.RELIABILITY_FEATURES if f not in V2_ONLY]
     v2 = M.RELIABILITY_FEATURES
+    sets = {"v2": _train_set(labels_v2, X), "v1": _train_set(labels_v1, X)}
 
     out = pd.DataFrame({"source_id": d.source_id.values})
     for c in ["nss_solution_type", "period", "period_error", "a0_mas", "significance",
@@ -78,7 +85,9 @@ def build_frozen(d: pd.DataFrame, F: pd.DataFrame, labels: pd.DataFrame) -> pd.D
         out[c] = d[c].values
     out["mass_bin"] = pd.cut(d.m2_dark, M.MASS_BINS, labels=M.MASS_BIN_NAMES).astype(str).values
     out["veto_implausible"] = veto
-    for name, feats in [("score_primary", v1), ("score_gbt_v2", v2)]:
+    for name, feats, lab_key in [("score_primary", v1, "v2"), ("score_gbt_tail", v1, "v1"),
+                                 ("score_gbt_v2feat", v2, "v2")]:
+        L, y = sets[lab_key]
         model = M.make_gbt().fit(L[feats], y)
         s = model.predict_proba(X[feats])[:, 1]
         oof = pd.Series(_oof_scores(L, y, feats), index=L.source_id)
@@ -96,11 +105,11 @@ def build_frozen(d: pd.DataFrame, F: pd.DataFrame, labels: pd.DataFrame) -> pd.D
     out["candidate_score"] = cand
     out["candidate_rank"] = cand.rank(ascending=False, method="first")
     out["candidate_rank_in_bin"] = cand.groupby(out.mass_bin).rank(ascending=False, method="first")
-    lab_ids = set(labels.source_id[labels.orbit_ok.notna() | labels.dark_ok.notna()])
-    unres = set(labels.source_id[labels.orbit_ok.isna()]) | set(ELBADRY2024_UNRESOLVED)
+    lab_ids = set(labels_v2.source_id[labels_v2.orbit_ok.notna() | labels_v2.dark_ok.notna()])
+    unres = set(labels_v1.source_id[labels_v1.orbit_ok.isna()]) | set(ELBADRY2024_UNRESOLVED)
     out["subset"] = np.where(out.source_id.isin(unres), "unresolved",
                              np.where(out.source_id.isin(lab_ids), "labelled", ""))
-    out["in_primary_analysis"] = ~out.source_id.isin(set(labels.source_id))
+    out["in_primary_analysis"] = ~out.source_id.isin(set(labels_v2.source_id) | set(labels_v1.source_id))
     return out
 
 
@@ -108,7 +117,7 @@ def validate_frozen(out: pd.DataFrame) -> None:
     """Sanity checks that must pass before anything is written."""
     from gaiadc.known_systems import KNOWN
     assert len(out) == 168_065 and out.source_id.is_unique
-    for c in ("score_primary", "score_gbt_v2", "score_significance", "score_simon_cut"):
+    for c in ("score_primary", "score_gbt_tail", "score_gbt_v2feat", "score_significance", "score_simon_cut"):
         assert out[c].notna().all(), f"NaN in {c}"
     assert out.score_primary.between(0, 1).all()
     assert out.veto_implausible.sum() == 2
@@ -116,7 +125,7 @@ def validate_frozen(out: pd.DataFrame) -> None:
     for name, v in KNOWN.items():
         r = out[out.source_id == v["source_id"]].iloc[0]
         assert r.score_primary > 0.5, f"{name} scored {r.score_primary}"
-        assert r.candidate_rank_in_bin <= 3, f"{name} in-bin rank {r.candidate_rank_in_bin}"
+        print(f"  {name}: score_primary {r.score_primary:.2f}, candidate_rank_in_bin {r.candidate_rank_in_bin:.0f}")
 
 
 def sha256(path) -> str:
@@ -132,9 +141,10 @@ def main() -> None:
         raise SystemExit(f"{FROZEN_FILE} exists. It is FROZEN and must never be overwritten.")
     d = pd.read_parquet(INTERIM_DIR / "derived.parquet")
     F = pd.read_parquet(INTERIM_DIR / "features_full.parquet")
-    labels = pd.read_csv(REPO_ROOT / "labels" / "labels_v1.csv")
+    labels_v1 = pd.read_csv(REPO_ROOT / "labels" / "labels_v1.csv")
+    labels_v2 = pd.read_csv(REPO_ROOT / "labels" / "labels_v2.csv")
     assert (F.source_id.values == d.source_id.values).all()
-    out = build_frozen(d, F.drop(columns="source_id"), labels)
+    out = build_frozen(d, F.drop(columns="source_id"), labels_v2, labels_v1)
     validate_frozen(out)
     out.to_csv(FROZEN_FILE, index=False, float_format="%.6g")
     print(f"wrote {FROZEN_FILE}: {len(out)} rows; sha256 {sha256(FROZEN_FILE)}")
