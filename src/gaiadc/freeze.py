@@ -104,6 +104,21 @@ def build_frozen(d: pd.DataFrame, F: pd.DataFrame, labels: pd.DataFrame) -> pd.D
     return out
 
 
+def validate_frozen(out: pd.DataFrame) -> None:
+    """Sanity checks that must pass before anything is written."""
+    from gaiadc.known_systems import KNOWN
+    assert len(out) == 168_065 and out.source_id.is_unique
+    for c in ("score_primary", "score_gbt_v2", "score_significance", "score_simon_cut"):
+        assert out[c].notna().all(), f"NaN in {c}"
+    assert out.score_primary.between(0, 1).all()
+    assert out.veto_implausible.sum() == 2
+    assert (out.subset == "unresolved").sum() == 24
+    for name, v in KNOWN.items():
+        r = out[out.source_id == v["source_id"]].iloc[0]
+        assert r.score_primary > 0.5, f"{name} scored {r.score_primary}"
+        assert r.candidate_rank_in_bin <= 3, f"{name} in-bin rank {r.candidate_rank_in_bin}"
+
+
 def sha256(path) -> str:
     h = hashlib.sha256()
     with open(path, "rb") as fh:
@@ -120,6 +135,7 @@ def main() -> None:
     labels = pd.read_csv(REPO_ROOT / "labels" / "labels_v1.csv")
     assert (F.source_id.values == d.source_id.values).all()
     out = build_frozen(d, F.drop(columns="source_id"), labels)
+    validate_frozen(out)
     out.to_csv(FROZEN_FILE, index=False, float_format="%.6g")
     print(f"wrote {FROZEN_FILE}: {len(out)} rows; sha256 {sha256(FROZEN_FILE)}")
 

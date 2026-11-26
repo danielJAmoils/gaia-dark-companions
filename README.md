@@ -1,32 +1,45 @@
 # gaia-dark-companions
 
-A preregistered, out-of-sample test of a dark-companion classifier.
+A preregistered, out-of-sample test of how well DR3-only vetting predicts
+which Gaia astrometric orbits Gaia DR4 will confirm, plus a ranked list of
+dark-companion candidates.
 
-**Idea.** Gaia DR3 published ~170k astrometric binary orbits (`nss_solution_type`
-in `Orbital`, `AstroSpectroSB1`). A few contain genuinely dark, massive
-companions (Gaia BH1, BH2; neutron stars; massive white dwarfs). Many
-high-mass-function solutions are instead spurious, caused for example by poor
-sampling, blending or a luminous companion that biases the photocenter. We
-rank every DR3 solution by how likely it is to be a real dark companion. We
-**freeze that ranking before Gaia DR4 (2 Dec 2026)** and then score it against
-the DR4 orbits, which use 66 months of data instead of 34, so many spurious
-DR3 solutions will either fail to reappear or change drastically.
+**Idea.** Gaia DR3 published 168,065 astrometric binary orbits
+(`nss_solution_type` in `Orbital`, `AstroSpectroSB1`). Spectroscopic
+follow-up showed that many high-mass-function solutions are wrong. We score
+every DR3 orbit with several vetting methods, **freeze the scores before
+Gaia DR4 (2 Dec 2026)**, and then score them all against the DR4 orbits
+(66 months of data instead of 34). See [PREREGISTRATION.md](PREREGISTRATION.md).
 
 ## Layout
 
 | Path | Contents |
 |---|---|
-| `data/` | Local cache of query results (gitignored; regenerate with the scripts) |
-| `src/gaiadc/` | Library code: queries, physics, features, model |
-| `tests/` | Unit tests, especially for the physics and units |
-| `notebooks/` | Exploration and explanation |
-| `predictions/` | `dr3_frozen.csv`. **Never edited after the freeze commit.** |
-| `PROGRESS.md` | Session log: what was done, decisions and why, next steps |
-| `PREREGISTRATION.md` | (at freeze) Model, features and DR4 scoring plan |
+| `src/gaiadc/` | Pipeline code (see below) |
+| `tests/` | Unit tests: physics, units, scoring, geometry, label integrity |
+| `labels/labels_v1.csv` | Training labels with a citation and evidence for each |
+| `predictions/dr3_frozen.csv` | Frozen scores. **Never edited after the freeze commit.** |
+| `papers/REFERENCES.md` | Verified literature notes (PDFs are gitignored) |
+| `data/` | Local cache (gitignored; regenerate with the steps below) |
+| `PROGRESS.md` | Session log: what was done, decisions and why |
 
-## Setup
+## Reproduce
 
 ```
-pip install -r requirements.txt
-python -m pytest
+pip install -r requirements.txt   # exact versions used: requirements-lock.txt
+python -m pytest                  # some tests skip until the data are cached
+
+python -m gaiadc.query            # DR3 orbits + gaia_source (ARI TAP mirror)
+python -m gaiadc.derive           # a0, f_M, M1, M2; BH1/BH2 check
+python -m gaiadc.labels           # labels from El-Badry+2026 (range-read from CaltechDATA)
+python -m gaiadc.query_extra      # DR2, image angles, variability (slow: ~2 h on the mirror)
+# DR2->DR3 predictions (exploratory): see gaiadc.dr2dr3.predicted_dmu_mc
+python -m gaiadc.assemble         # features_full.parquet
+python -m gaiadc.freeze           # writes predictions/dr3_frozen.csv (refuses to overwrite)
 ```
+
+After DR4: `gaiadc.score_dr4` implements the preregistered outcome
+definitions and metrics.
+
+The Mamajek main-sequence table is downloaded to `data/external/`; its URL
+is given in `src/gaiadc/primary_mass.py`.

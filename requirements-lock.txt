@@ -1,0 +1,10 @@
+python 3.14.5
+astropy==8.0.3
+numpy==2.4.6
+pandas==3.0.5
+pyarrow==25.0.0
+pytest==9.1.1
+pyvo==1.10.0
+requests==2.34.2
+scikit-learn==1.9.0
+scipy==1.18.0

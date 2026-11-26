@@ -104,6 +104,10 @@ All analyses use `in_primary_analysis == True` unless stated otherwise. The code
 - "Not confirmed" mixes genuinely spurious solutions with real binaries whose DR3 parameters were wrong. Simon et al. find about 75% of refuted candidates are real binaries.
 - The labels are few (69) and selected from the extreme tail, so scores for the bulk of the catalogue are extrapolations. Measuring how well they extrapolate is part of the purpose of this test.
 
+- Primary masses come from the main-sequence relation and are not extrapolated beyond M_G = 0.5–16.4. About 5,400 sources, mostly giants, therefore have no `m2_dark` and cannot enter the candidate list or the secondary test, although their reliability scores are frozen. For giants that fall inside the table range, M1, and hence M2, is overestimated; `hyp_*` and `dm_ms` flag these.
+
+**Software:** Python 3.14.5, scikit-learn 1.9.0, numpy 2.4.6, pandas 3.0.5 (full list in `requirements-lock.txt`). Scores are deterministic given these versions and the cached inputs.
+
 ## 8. Named subset: unresolved candidates (24)
 
 These have no decisive published follow-up:
