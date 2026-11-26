@@ -211,6 +211,19 @@ and why, and the next steps.
   variability before the freeze, if done by 28 Nov; otherwise drop them.
   Awaiting user go-ahead.
 
+- **Query etiquette (lesson learned, 25 Nov).** The ARI mirror is shared,
+  and this week it is busier because the ESA archive is offline. A sync
+  query joined through `gaiadr3.dr2_neighbourhood` (~240 s per 5k ids,
+  likely unindexed for dr3_source_id lookups) kept running server-side
+  after the client was killed. Rules from now on:
+  (1) run one query at a time;
+  (2) use ASYNC jobs (cancellable server-side) for anything that may be
+      slow;
+  (3) time on a small sample first;
+  (4) prefer indexed source_id lookups. 97.4% of DR3 orbit sources keep
+      their DR2 source_id, so look up gaiadr2.gaia_source by id, verify
+      by position and G, and use dr2_neighbourhood only for the rest.
+
 ### Next
 - Milestone 7. Define the DR4 scoring rules precisely (cross-match,
   "consistent orbit", missing sources, primary/secondary metrics), then
