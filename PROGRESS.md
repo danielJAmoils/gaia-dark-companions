@@ -634,3 +634,16 @@ and why, and the next steps.
   they constrain which features and outputs we freeze.
 - Phase 2 (after the freeze): multiwavelength follow-up (X-ray, UV, SED,
   archival RVs).
+
+## 2026-11-26 (day): XSPEC setup + prior-work check on 3397077345955454080
+- The user approved full HEASoft via Docker. Correction: HEASARC publishes no prebuilt image. The official
+  route (heasoft-6.37.1docker1.05.tar) compiles HEASoft 6.37.1 from source inside an ubuntu:26.04 container,
+  downloading 0.96 GB of source. Built locally as heasoft:v6.37.1.
+- scripts/xspec_fit_3397.py: PyXspec, W-stat, pn+MOS1+MOS2 in both epochs. nH and Z are tied across epochs;
+  kT, Gamma and norms are free per epoch. Models: PL, 1T, 2T, 1T+PL. Design fixed before seeing any XSPEC output.
+- PRIOR WORK FOUND: Quintin+2024 (STONKS, A&A 687 A250, Sect. 3.3.3) already flagged this source as "a typical
+  stellar flare". The 5-6x variability is a ~2 ks flare during the 2021 observation. So the variability is
+  NOT new. What is new: no published spectral fit, and nobody has connected it to a Gaia dark-companion
+  candidate (Muller-Horn MS, M2_fit 3.0, P_fit 82 d).
+  Implication: the 2021 time-averaged spectrum mixes flare and quiescence. A clean test splits the flare from
+  quiescence, which needs the event files (ODF/PPS EVLI), not just the PPS spectra. Prior for "active star" is now very high.
