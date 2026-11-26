@@ -91,6 +91,31 @@ and why, and the next steps.
   - 5859795474474555264 (MS, P_fit 35 d, M2_fit 4.1): L_X 1.5e30, -3.8.
   - 6631448888216229760 (MS, P_fit 85 d, M2_fit 8.2): 12.3" separation
     (loose), -4.2.
+- MULTI-CATALOGUE X-RAY (`triage_xray_multi.py`; 2RXS, 5XMM-DR15, CSC 2.2,
+  2SXPS via HEASARC upload cross-match; acceptance radius per catalogue):
+  12 extra matches (shortlist union 2, Muller-Horn 10; labelled tail 0;
+  BH3 0). Combined with eRASS1: 18 unique X-ray-detected candidates
+  (data/interim/xray_combined.csv).
+  - ALL have log Lx/Lbol between -3.06 and -4.85, the active-star range.
+    None exceed the ~1e-3 coronal saturation level (standard result,
+    e.g. Wright+2011; to verify), which accretion would not respect. The
+    most active sit AT saturation, yet orbital periods of 34-1600 d cannot
+    spin them up, so the population is consistent with active stars spun
+    up by something else (hidden inner binaries / triples, or youth).
+  - Objects worth a closer look: 5954979508893805056 (MH giant, eRASS,
+    1.2e31, -3.4, 182 d); 4149900446250582912 (MH MS, XMM 2.9", 1.2e31,
+    -3.1, archival XMM data exist); 6125227275168177792 (our shortlist,
+    XMM 1.2", 3.9e30, -3.8, P 800 d, archival XMM); 4201219395570443392
+    (shortlist, ROSAT 26" loose, 8.8e31, -3.1); 5226674761983825792
+    (shortlist, eRASS, -4.5).
+  - Lbol here uses the Mamajek dwarf BC with NO extinction, which is
+    approximate (a few tenths of a dex).
+  - Implementation notes: HEASARC prefixes returned columns with the table
+    alias (u_sid, r_ra); pyvo has no timeout by default (a run hung 30+
+    min), so a timeout session + retries + per-catalogue cache were added.
+- Next triage steps: TESS rotation periods for the 18 (spin-up test);
+  archival XMM/Chandra spectra for the ~12 with pointed data (XSPEC);
+  GALAH/RAVE spectra for activity lines; DR4 epoch RVs on 2 Dec.
 - IR hidden-light test (`triage_ir.py`, G-Ks excess vs the Mamajek dwarf
   locus, 2MASS from the ARI `twomass` table): VALIDATION FAILED. AUC 0.48
   for luminous SBX SB2 vs El-Badry confirmed-dark (n = 66). BH1 (no

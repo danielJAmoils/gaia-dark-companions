@@ -81,23 +81,43 @@ def candidate_union() -> pd.DataFrame:
 
 
 def xmatch(c: pd.DataFrame, batch: int = 200) -> pd.DataFrame:
+    import time
     import pyvo
     from astropy.table import Table
-    svc = pyvo.dal.TAPService(HEASARC_TAP)
+    from gaiadc.query_extra import _TimeoutSession
+    svc = pyvo.dal.TAPService(HEASARC_TAP, session=_TimeoutSession(timeout=(30, 300)))
     out = []
     for cat, cfg in CATS.items():
+        cache = INTERIM_DIR / f"xmatch_raw_{cat}.parquet"
+        if cache.exists():
+            out.append(pd.read_parquet(cache)); print(f"{cat}: cached", flush=True); continue
+        parts = []
         cols = "r.name, r.ra, r.dec" + (f", r.{cfg['err']}" if cfg["err"] else "") + f", r.{cfg['flux']}"
         for k in range(0, len(c), batch):
             s = c.iloc[k:k + batch]
             up = Table({"sid": s.source_id.astype(str).values, "ra0": s.ra.values, "dec0": s.dec.values})
             q = (f"SELECT u.sid, u.ra0, u.dec0, {cols} FROM TAP_UPLOAD.c AS u JOIN {cat} AS r "
                  "ON CONTAINS(POINT('ICRS', r.ra, r.dec), CIRCLE('ICRS', u.ra0, u.dec0, 0.0167)) = 1")
-            r = svc.run_sync(q, uploads={"c": up}).to_table().to_pandas()
+            for attempt in range(4):
+                try:
+                    t0 = time.time()
+                    r = svc.run_sync(q, uploads={"c": up}).to_table().to_pandas()
+                    print(f"  {cat} batch {k // batch + 1}: {len(r)} rows, {time.time() - t0:.0f}s", flush=True)
+                    break
+                except Exception as e:
+                    print(f"  {cat} batch {k // batch + 1} attempt {attempt + 1} failed: {type(e).__name__}", flush=True)
+                    time.sleep(20 * (attempt + 1))
+            else:
+                raise RuntimeError(f"{cat} batch {k} failed after retries")
+            # HEASARC prefixes columns with the table alias (u_sid, r_ra, ...)
+            r.columns = [c_[2:] if c_[:2] in ("u_", "r_") else c_ for c_ in r.columns]
             if len(r):
                 r["catalog"] = cat
-                out.append(r)
-        print(f"{cat}: done", flush=True)
-    m = pd.concat(out, ignore_index=True)
+                parts.append(r)
+        df = pd.concat(parts, ignore_index=True) if parts else pd.DataFrame()
+        df.to_parquet(cache); out.append(df)
+        print(f"{cat}: done ({len(df)} rows within 1')", flush=True)
+    m = pd.concat([o for o in out if len(o)], ignore_index=True)
     m["source_id"] = m.sid.astype("int64")
     cosd = np.cos(np.radians(m.dec0))
     m["sep_arcsec"] = np.hypot((m.ra - m.ra0) * cosd, m.dec - m.dec0) * 3600
