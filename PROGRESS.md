@@ -53,6 +53,24 @@ and why, and the next steps.
   fine (0.88); the "more generally" extension fails for bright stars
   (0.59 on SBX) because GoF is inflated at G < 13.
 
+### Hidden companions like BH3 (discussed 26 Nov)
+- BH3 (Gaia DR3 4318465066420528000; 32.70 +/- 0.82 Msun, P = 11.6 yr,
+  590 pc) has NO DR3 orbit (checked: not in our table; DR3 RUWE 3.41,
+  non_single_star = 0).
+- CORRECTION: Claude first said it was missing because P > baseline.
+  Muller-Horn+2026 state BH3 "did not meet the S/N criteria for
+  inclusion" (strict parallax S/N cut). The long period plausibly
+  contributes, but the documented reason is the quality cut.
+- The idea of predicting hidden companions from DR3 summary statistics is
+  ALREADY DONE: Muller-Horn, Rix, El-Badry+2026 (arXiv:2510.05982, A&A)
+  forward-model RUWE + RV scatter for 3M giants, giving 389 giant
+  candidates with M2 > 3 Msun (+279 main-sequence candidates). Do not
+  duplicate.
+- Plan: use their catalogue as a second INPUT to the phase-2 triage
+  pipeline (SED/IR, GALEX, eROSITA/X-ray, archival RVs); check whether
+  anyone has done multiwavelength triage of it. Acceleration solutions
+  (nss_acceleration_astro) are a less-crowded avenue (Simon+2026).
+
 ### DECISION NEEDED (user)
 - Add the 3-feature logistic as a post-hoc secondary score? (Claude: yes.)
 - Which score drives `candidate_score` (secondary test, compact-object
