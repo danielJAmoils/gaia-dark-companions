@@ -167,6 +167,22 @@ and why, and the next steps.
     Output: data/interim/triage_tess_compare.csv.
   - (superseded) To firm up: run all ~340 X-ray-undetected MH candidates in the
     footprint plus our candidates (~2-3 h); contamination check.
+- GALAH DR4 (Data Central TAP, galah_dr4.mainstartable; CDS-independent):
+  only 53/1090 candidates and labels are covered. The SB2 test
+  (rv_comp_2) can't be validated (the one known SB2 is not flagged).
+  vsini supports the spin-up picture at object level:
+  5839182174066052224 39.7 +/- 2.0 km/s (TESS 0.62 d);
+  5329937870413476352 (MH giant, CSC) 16.2 km/s; TESS-fast controls
+  21.6 and 37.8 km/s; refuted vs confirmed-dark medians 22 vs 3 km/s
+  (n = 2 each). Several spectra have nonzero flag_sp (64/96), so these
+  are indicative. Output: data/interim/galah_dr4_candidates.csv.
+- 5XMM HARDNESS (catalogue ep_hr1..4) for 3397077345955454080 (~1900
+  counts; serendipitous in XMM obs 0820311001 / 0861170101, targets HD
+  36408 / HR1847 ~4' away): HR1 +0.69, HR2 -0.13, HR3 -0.65 +/- 0.05.
+  Peaked in the middle bands with a steep high-energy fall-off: a soft
+  thermal/coronal spectrum, not an accretion power law. Consistent with
+  log Lx/Lbol -3.8, so an ACTIVE STAR. Exact 5XMM band energies not
+  verified here; a quantitative XSPEC fit remains for the user.
 - ARCHIVAL X-RAY SPECTRA AVAILABLE (data/interim/xray_archival_observations.csv):
   - 3397077345955454080 (MH MS, P_fit 82 d, M2_fit 3.0): ~1900 EPIC
     counts (5XMM J053231.0+170502, 27 ks). Enough for an XSPEC test of
