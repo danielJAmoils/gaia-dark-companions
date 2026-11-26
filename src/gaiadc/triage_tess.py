@@ -171,3 +171,24 @@ def contamination(source_id: int, amp_ppt: float, svc=None) -> dict:
     r = 10 ** (-0.4 * (nb.phot_g_mean_mag - tg))
     need = 0.1 * amp_ppt * (1 + r) / r
     return {"needed_amp_pct": float(need.min()), "plausible_blend": bool(need.min() < CONTAM_PLAUSIBLE_AMP_PCT)}
+
+
+def compare(out_csv=INTERIM_DIR / "triage_tess_compare.csv") -> pd.DataFrame:
+    """Final comparison: fast (<10 d, consistent) rotation rates for X-ray-detected
+    vs X-ray-undetected candidates, all fast rotators checked for blends."""
+    from scipy.stats import fisher_exact
+    from gaiadc.query_extra import make_service
+    S = pd.read_csv(OUT)
+    S["fast"] = S.rot_detected.fillna(False).astype(bool) & (S.p_rot < 10)
+    svc = make_service()
+    S["plausible_blend"] = False
+    for i, r in S[S.fast].iterrows():
+        S.loc[i, "plausible_blend"] = contamination(int(r.source_id), float(r.amp_ppt), svc)["plausible_blend"]
+    S["fast_clean"] = S.fast & ~S.plausible_blend
+    S.to_csv(out_csv, index=False)
+    for col in ["fast", "fast_clean"]:
+        a = int(S[S.group == "xray_detected"][col].sum()); n1 = int((S.group == "xray_detected").sum())
+        c = int(S[S.group == "control_undetected"][col].sum()); n2 = int((S.group == "control_undetected").sum())
+        _, p = fisher_exact([[a, n1 - a], [c, n2 - c]], alternative="greater")
+        print(f"{col:11s}: X-ray detected {a}/{n1} ({a/n1:.0%}) vs controls {c}/{n2} ({c/n2:.0%}); Fisher one-sided p = {p:.4f}")
+    return S
