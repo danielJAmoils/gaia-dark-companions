@@ -5,6 +5,70 @@ and why, and the next steps.
 
 ---
 
+## 2026-11-26 (~04:00-05:00, autonomous, user goal: items 1, 2, 4, 6 + start 3)
+
+### 1. Freeze is one command (done)
+- `python -m gaiadc.freeze --candidate-source {primary|tail}` (required
+  flag; `--no-logistic` optional). Adds `score_logistic_posthoc`
+  (log significance + gof_resid + log_aen_over_a0, labels_v2; disclosed
+  post hoc) and a `candidate_source` column. Dry runs: tail -> BH2, BH1 are
+  #1/#2 in the >= 3 Msun bin; primary -> two refuted sources first.
+
+### 2. DR4-day readiness (done)
+- DRAFT DR4 DATA MODEL obtained (ESA anonftp, June 2026; in
+  data/external/dr4_datamodel). Key differences from DR3: `solution_type`,
+  `gof`, `semi_major_axis(_error)` published; significance for ASB1 is
+  "before the uncertainties are corrected", so sigma(a0, DR4) must come from
+  semi_major_axis_error, not a0/significance (fixed in score_dr4 and the
+  prereg). DR4 has `dr3_neighbourhood` (source_id, dr3_source_id,
+  angular_distance, magnitude_difference) and warns not to match by
+  identical id. DR4 nss_two_body_orbit has 5,901,111 rows (all types).
+- `score_dr4`: match_dr4 (closest, |dG| < 0.5, no reuse), prepare_dr4_orbits
+  (astrometric = has Thiele-Innes; highest significance if duplicated).
+- `dr4_runner.py`: fetch (gaiadr4.* tables, chunked upload) / score (all
+  prereg analyses, Holm-corrected H2-H9, mass bins, top-N, named subsets,
+  JSON to results/) / rehearse.
+- REHEARSAL PASSED (DR3 posing as DR4): identity gives 0 not confirmed;
+  30% periods x1.5 + 10% removed gives 35.4% not confirmed (expected ~37%);
+  random-corruption AUC 0.47. Found and fixed a single-class crash.
+
+### 4. Novelty of multiwavelength triage (agent; key quotes verified)
+- UV/SED triage NOT novel: Ganguly+2023 (GALEX + SED for 187 candidates;
+  "five ... wrongly identified as neutron stars"); Shahaf+2024; An & Gu
+  2026 (arXiv:2601.22490) did SED + UV + kinematics on the Muller-Horn
+  candidates (182 priority, 19 BH).
+- X-ray at sample level appears OPEN: only Sbarufatti+2024 (Swift, 6
+  objects; "upper limits of the order of 1e-13 erg cm-2 s-1"). No eROSITA
+  study of DR3 astrometric candidates found.
+- Muller-Horn+2026 tables are public: Zenodo doi:10.5281/zenodo.17271785.
+
+### 6. Has anyone looked at the shortlist? (done, SIMBAD Harvard mirror)
+- Shortlist (69): 35 not in SIMBAD; 44 with 0 refs. The only papers are the
+  Gaia DR3 multiplicity paper (20) and survey releases (RAVE, GALAH, APOGEE
+  -> archival spectra exist for some). NONE in targeted follow-up (not even
+  Shahaf+2023 triage I). Caveat: SIMBAD may not index all catalogue papers
+  (e.g. Shahaf+2024).
+- Unresolved (24): 14 in Shahaf+2023, 4 in Ganguly+2023, 3 in
+  Sbarufatti+2024 (Swift X-ray).
+
+### 3. Triage started: X-ray step (`triage_xray.py`)
+- eRASS1 via HEASARC TAP (`erass1main`). Footprint MEASURED: all 930,203
+  sources at l = 179.94-359.94 deg. Match: < 3*sqrt(err^2 + 1") and < 20".
+- Covered: shortlist 34/69, unresolved 13/24, labelled tail 31/71; BH3 and
+  BH1 not covered; BH2 covered and NOT detected (consistent with
+  Rodriguez+2024).
+- Detections: shortlist 5226674761983825792 (1eRASS J115035.8-734806,
+  3.3", DET_LIKE 7.5, L_X 4.8e29 erg/s); refuted 6281177228434199296
+  (L_X 3.5e29) and refuted 5839182174066052224 (L_X 1.6e30).
+- Labelled: refuted 2/14 detected vs reliable 0/17 (Fisher p ~ 0.2,
+  suggestive only). L_X of 1e29-1e30 is typical of coronally active stars,
+  so detection is a red flag for a luminous/active companion.
+- Next: eRASS1 upper limits for non-detections (MPE upper-limit products);
+  run on the full candidate list and the Muller-Horn catalogue; IR/SED
+  hidden-light check; archival RVs (RAVE/GALAH/APOGEE).
+
+---
+
 ## 2026-11-26 (03:00-04:00, autonomous while the user slept): labels_v2 from SBX
 
 ### Done
