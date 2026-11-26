@@ -78,3 +78,16 @@ def test_mass_veto_threshold_above_most_massive_known_bh():
     from gaiadc import model as M
     assert M.F_M_IMPLAUSIBLE > 32.70 + 5 * 0.82
     assert list(M.implausible([11.1, 121.5])) == [False, True]   # BH1 kept; rank-1 spurious vetoed
+
+
+def test_alias_crowding_detects_injected_cluster():
+    """Random sky + random periods: no crowding. Inject 6 sources with the same
+    period in one small patch: they must stand out."""
+    rng = np.random.default_rng(1)
+    n = 20000
+    l = rng.uniform(0, 360, n); b = np.degrees(np.arcsin(rng.uniform(-1, 1, n)))
+    lp = rng.normal(2.5, 0.4, n)
+    l[:6] = 100 + rng.normal(0, 0.5, 6); b[:6] = 20 + rng.normal(0, 0.5, 6); lp[:6] = 2.9
+    c = ft.alias_crowding(lp, l, b, radius_deg=5.0)
+    assert c[:6].min() > 4                       # injected cluster: P < 1e-4
+    assert np.percentile(c[6:], 99) < 2.5        # background is unremarkable

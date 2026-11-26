@@ -144,6 +144,44 @@ and why, and the next steps.
     from 0.84 to 0.59. This confirms the bias empirically.
   - Per bin (OOF accuracy): <1.4 0.94; 1.4-2 0.76; 2-3 0.80; >=3 0.67.
 
+- **Grounding the DR4 consistency thresholds (empirical, from El-Badry+2026):**
+  - RELIABLE orbits (Table 3 joint fits vs DR3): period |diff| max 2.7
+    sigma_DR3 (median 0.6), max 6.4%; a0 ratio 0.82-1.05; K / K_pred
+    0.45-1.17. Caveat: joint fits include the Gaia astrometry, so the
+    agreement is partly by construction.
+  - REFUTED orbits (Table 4 RV-only fits vs DR3): period |diff| median
+    2.5 sigma, max 29 sigma; median 9%. K / K_pred median 0.53.
+  - => The earlier ad hoc "10% / factor 1.5" is replaced by a proposed 3-sigma
+    combined-error rule on P and a0 (sigma_a0 = a0 / significance), with
+    sensitivity checks at 2 and 5 sigma. Awaiting user approval.
+  - Halbwachs+2023 explicitly predicts the DR4 test: false orbits from
+    scanning-law periodicities "should be different in the following data
+    releases, as the precession spin has been reversed during the last 6
+    months of observations that will be part of the DR4".
+
+- **User approved:** 3-sigma combined-error consistency on P and a0;
+  sensitivity checks at 2 and 5 sigma; "no DR4 orbit" = not confirmed,
+  with a sensitivity check that excludes those sources.
+- **Failure-mode features (v2), added in `features.py`:**
+  - Global period pile-ups: none (max 4.4 sigma over 1,405 bins, consistent
+    with look-elsewhere). DR3 post-processing already removed them, as
+    Halbwachs+2023 describe.
+  - LOCAL sky-period crowding IS present, e.g. 4 sources at (l,b) ~
+    (296, +12) all with P ~ 981-993 d, and 2 at (7, -30) with P ~ 891 d.
+    `log_crowd_p` = -log10 Poisson P(N >= n) within 3 deg and +/- 0.005 dex.
+    91 sources have > 4 and 11 have > 6. An injection test passes. The
+    labels can't test it (AUC 0.49; no labelled source is crowded), but
+    DR4 can.
+  - log_aen_over_a0 (astrometric consistency): AUC 0.82 on the labels and
+    available for every source. Reliable ~0.44, refuted ~0.28.
+  - gof_resid: GoF minus the median GoF at the same G. The median GoF is
+    ~4-5 for G < 13 vs ~0 for G > 13, so the Simon+2026 "GoF <= 4" cut
+    penalises bright stars. AUC 0.75.
+  - plx_consistency AUC 0.65; dist_1yr_dex AUC 0.56 (weak).
+  - CV: v2 GBT 0.903 +/- 0.075 vs v1 0.901 (no difference; n = 69 cannot
+    distinguish them). v2 lowers BH1/BH2 OOF scores (0.57 / 0.60 vs
+    0.69 / 0.84).
+
 ### Next
 - Milestone 7. Define the DR4 scoring rules precisely (cross-match,
   "consistent orbit", missing sources, primary/secondary metrics), then
