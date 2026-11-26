@@ -5,6 +5,41 @@ and why, and the next steps.
 
 ---
 
+## 2026-11-26 (night): Session 1 continued: freeze ready
+
+### Done
+- Extra data downloaded (`query_extra.py`): positions/proper motions/scan
+  statistics for all 168,065; DR2 counterparts for 164,300 by same-id
+  (100% verified by position and G) plus 3,754 via dr2_neighbourhood;
+  ipd_gof_harmonic_phase; variability classes (11,338).
+- Image-alignment test (H7): ipd_gof_harmonic_amplitude is < 0.1 for ALL
+  orbits (DR3 input cut, Arenou+2023), so strong blends were pre-removed.
+  The population shows only a tiny alignment excess (+0.014 +/- 0.003);
+  label AUC 0.59. Kept as hypothesis H7, small effect expected.
+- Variability: 11,807 VARIABLE, 476 ECL (18 among the M2 >= 1.4
+  candidates). Frozen as exploratory (expl_*).
+- `assemble.py` -> features_full.parquet; freeze dry run OK (31 columns,
+  36 MB). BH2 #1 and BH1 #2 within the >= 3 Msun candidate bin.
+- Skipped the single-star calibration query (heavy on the mirror; only
+  needed for the now-exploratory DR2 check). A provisional floor of
+  0.1 mas/yr is documented.
+
+### Decisions (user)
+- DR2-DR3 check demoted to exploratory (not independent of DR3).
+- Faculty outreach postponed. First check what EXISTING archival data
+  covers the candidates.
+
+### Next
+1. User reviews PREREGISTRATION.md, then: python -m gaiadc.freeze; put
+   the SHA-256 in PREREGISTRATION.md; commit and push BEFORE 2 Dec.
+   Optional Zenodo/OSF deposit.
+2. Phase 2: archival-coverage survey of the ~70 shortlisted candidates
+   plus the 24 unresolved (RV surveys, GALEX, eROSITA, Chandra/XMM,
+   TESS/ZTF); cross-check against Shahaf+2023/2024 catalogues.
+3. Make the pipeline DR4-ready.
+
+---
+
 ## 2026-11-25: Session 1: skeleton, data-access recon
 
 ### Done
