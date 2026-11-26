@@ -18,26 +18,43 @@ Halbwachs et al. (2023) anticipate this test. False orbits produced by the scann
 
 - **Gaia DR3** `nss_two_body_orbit` joined to `gaia_source`, retrieved 25 Nov 2026 from the ARI Heidelberg TAP mirror (the ESA archive was offline for DR4 preparation). Row counts were validated against the solution-type totals.
 - **Gaia DR2** `gaia_source` proper motions, matched by identical `source_id` and verified by position and G. The official `dr2_neighbourhood` table is used for the remainder.
-- **Labels** (`labels/labels_v1.csv`): 41 confirmed and 30 refuted DR3 orbits.
+- **Labels v1** (`labels/labels_v1.csv`, compact-object tail): 41 confirmed and 30 refuted DR3 orbits.
   - Main source: El-Badry et al. 2026 machine-readable Tables 3, 4 and 7.
   - Additional hand-entered labels, each quoted in `src/gaiadc/labels.py`: El-Badry et al. 2023a, 2024; Simon et al. 2026.
+- **Labels v2** (`labels/labels_v2.csv`): v1 plus **SBX** (Merle et al. 2026, arXiv:2602.17870; VizieR B/sbx), a catalogue of independent ground-based spectroscopic orbits.
+  - 224 of our DR3 orbits have an SBX orbit, giving 278 orbit labels in total (233 reliable, 45 wrong).
+  - Rule: period within 10% and eccentricity within 0.10, the Merle et al. criterion.
+  - SBX orbits published ≥ 2022 are excluded as possible Gaia inputs. Period ratios > 3 are treated as a different orbit of a multiple system and excluded.
+  - The labels were committed before any cross-validation on them.
 - **Main-sequence relation:** Pecaut & Mamajek dwarf table, v2022.04.16.
 
 ## 3. Frozen scores (columns of `dr3_frozen.csv`)
 
 | Column | Role | Definition |
 |---|---|---|
-| `score_primary` | **PRIMARY** | Gradient-boosted trees (scikit-learn `HistGradientBoostingClassifier`, depth 2, 150 iterations, learning rate 0.05, min leaf 5, L2 1.0, seed 0). Trained on the 69 non-vetoed labels using 22 quality, photometric and RV-consistency features (`gaiadc.model.RELIABILITY_FEATURES` minus the v2 features). **No companion-mass information**: f_M, M2, AMRF, M1 and a0 are excluded (Sect. 6). For labelled sources the value is out-of-fold. |
-| `score_gbt_v2` | secondary | Same model plus five failure-mode features (Sect. 5) |
+| `score_primary` | **PRIMARY** | Gradient-boosted trees (scikit-learn `HistGradientBoostingClassifier`, depth 2, 150 iterations, learning rate 0.05, min leaf 5, L2 1.0, seed 0) on 22 quality, photometric and RV-consistency features (`gaiadc.model.RELIABILITY_FEATURES` minus the v2 features). **No companion-mass information**: f_M, M2, AMRF, M1 and a0 are excluded (Sect. 6). **Trained on labels_v2 (276 non-vetoed labels)**, per the rule in Sect. 3a. For labelled sources the value is out-of-fold. |
+| `score_gbt_tail` | secondary | Same model trained on labels_v1 only (the tail; the former primary) |
+| `score_gbt_v2feat` | secondary | Same model plus five failure-mode features, trained on labels_v2 |
 | `score_significance` | benchmark | DR3 `significance` (a0 / sigma_a0) |
 | `score_simon_cut` | benchmark | 1 if significance >= 10 and goodness_of_fit <= 4 (Simon et al. 2026) |
 | `veto_implausible` | rule | f_M > 50 Msun. M2 >= f_M for any dark companion, and the most massive known Galactic stellar black hole is Gaia BH3 (32.70 ± 0.82 Msun; Panuzzo et al. 2024). Vetoed sources have `score_primary` = 0. |
 | `hyp_*` | hypotheses | Failure-mode features (Sect. 5) |
-| `candidate_score`, `candidate_rank`, `candidate_rank_in_bin` | secondary test | `score_primary` for non-vetoed sources with DR3 m2_dark >= 1.4 Msun, ranked overall and within mass bins (<1.4, 1.4-2, 2-3, >=3 Msun) |
+| `candidate_score`, `candidate_rank`, `candidate_rank_in_bin` | secondary test | `<PENDING USER DECISION: score_primary or score_gbt_tail>` for non-vetoed sources with DR3 m2_dark >= 1.4 Msun, ranked overall and within mass bins (<1.4, 1.4-2, 2-3, >=3 Msun) |
 | `subset` | named sets | `labelled` (71) and `unresolved` (24, Sect. 8) |
-| `in_primary_analysis` | | False for every source in `labels_v1.csv`, since the model was trained on them |
+| `in_primary_analysis` | | False for every source in `labels_v1.csv` or `labels_v2.csv`, since the models were trained on them |
 
-Cross-validation of the primary model (5-fold × 50 repeats, n = 69) gave AUC 0.90 ± 0.08. Significance alone gave 0.88 ± 0.09 and the Simon cut 0.88 ± 0.08. The Simon cut was tuned on overlapping sources, so its CV value is optimistic.
+**Pre-freeze validation results** (all AUCs; 5-fold × 50 repeats unless stated):
+
+| Score | labels_v1 CV (n = 69) | labels_v2 CV (n = 276) | Tail subset, OOF (n = 69) | SBX subset (n = 207) |
+|---|---|---|---|---|
+| primary (labels_v2) | — | 0.948 ± 0.030 | 0.867 | 0.965 |
+| tail model (labels_v1) | 0.90 ± 0.08 | — | 0.905 | **0.806 (out-of-sample)** |
+| significance | 0.88 ± 0.09 | 0.950 ± 0.032 | 0.882 | 0.971 |
+| Simon cut | 0.88 ± 0.08 | 0.699 ± 0.071 | 0.880 | 0.586 |
+
+- The tail-trained model generalises worse than significance alone to independent labels (0.81 [0.69, 0.91] vs 0.97 [0.94, 0.99]).
+- The Simon cut fails for bright stars (median G of SBX = 8.3), whose goodness of fit is intrinsically inflated.
+- **Our expectation for DR4:** the primary score and significance perform within ±0.03 AUC of each other on the bulk catalogue.
 
 ## 4. DR4 outcome definitions (fixed now)
 
@@ -93,7 +110,7 @@ All analyses use `in_primary_analysis == True` unless stated otherwise. The code
 - `expl_is_variable`: `phot_variable_flag` = VARIABLE (variability-induced motion).
 - `expl_is_ecl`: Gaia variability class ECL. An eclipse implies a luminous companion or an inner binary, so these are expected to fail Y2 more often.
 
-### Pre-specified rule for choosing the primary model (fixed 26 Nov 2026, before any new labels were examined)
+### 3a. Pre-specified rule for choosing the primary model (fixed 26 Nov 2026, before any new labels were examined)
 
 We are adding labels from independent spectroscopic orbit catalogues (SBX/SB9, and APOGEE binary catalogues if available). A Gaia orbit is labelled reliable if its period agrees with the spectroscopic period, and wrong if it does not. The match and agreement criteria will be documented in `labels_v2`.
 
