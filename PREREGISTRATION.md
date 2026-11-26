@@ -93,6 +93,12 @@ All analyses use `in_primary_analysis == True` unless stated otherwise. The code
 - `expl_is_variable`: `phot_variable_flag` = VARIABLE (variability-induced motion).
 - `expl_is_ecl`: Gaia variability class ECL. An eclipse implies a luminous companion or an inner binary, so these are expected to fail Y2 more often.
 
+### Pre-specified rule for choosing the primary model (fixed 26 Nov 2026, before any new labels were examined)
+
+We are adding labels from independent spectroscopic orbit catalogues (SBX/SB9, and APOGEE binary catalogues if available). A Gaia orbit is labelled reliable if its period agrees with the spectroscopic period, and wrong if it does not. The match and agreement criteria will be documented in `labels_v2`.
+
+**Rule:** if `labels_v2` contains **≥ 200 labelled DR3 orbits**, the PRIMARY model is the same GBT architecture and feature set (no mass features), retrained on `labels_v2`, with no further tuning. Otherwise the primary model remains v1, as above. In either case the other model is frozen as a secondary score. The choice depends only on the label count, which is fixed before cross-validation results are seen.
+
 ## 6. Design decisions and why
 
 - **No mass in the reliability model.** All labels come from the extreme-M2 tail, where larger M2 means more often spurious. Adding mass features did not change CV AUC (0.895 vs 0.901). It did lower the out-of-fold P(reliable) of Gaia BH1 from 0.69 to 0.35 and of BH2 from 0.84 to 0.59. Mass enters only through the explicit veto and the mass bins.

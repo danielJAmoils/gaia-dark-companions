@@ -40,6 +40,20 @@ and why, and the next steps.
   the SIMBAD check of the 69-source shortlist (data/interim/shortlist_dr3.csv)
   later. None of the 69 appear in our downloaded papers.
 
+### Decision (user, 26 Nov ~03:15): Option A, expand the labels before freezing
+- Source: independent spectroscopic orbits (SBX, which superseded SB9 in
+  June 2025, per sb9.astro.ulb.ac.be; APOGEE binary catalogues if CDS is
+  back). Label a DR3 orbit reliable or wrong by period agreement.
+- PRE-SPECIFIED RULE (in PREREGISTRATION.md): if labels_v2 has >= 200
+  labels, the primary model is the same GBT retrained on labels_v2;
+  otherwise v1. The other model is frozen as secondary.
+- Timeline: label work 27-28 Nov; retrain/CV 29 Nov; FREEZE 30 Nov. Hard
+  fallback: if labels_v2 is not clean by the evening of 29 Nov, freeze v1
+  on 30 Nov.
+- Reason: 69 tail-only labels give CV errors of ~+/-0.08 AUC, which cannot
+  detect real improvements, and they don't represent the bulk catalogue
+  that the primary DR4 test is scored on.
+
 ### Next
 1. User reviews PREREGISTRATION.md, then: python -m gaiadc.freeze; put
    the SHA-256 in PREREGISTRATION.md; commit and push BEFORE 2 Dec.
