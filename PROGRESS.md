@@ -113,7 +113,27 @@ and why, and the next steps.
   - Implementation notes: HEASARC prefixes returned columns with the table
     alias (u_sid, r_ra); pyvo has no timeout by default (a run hung 30+
     min), so a timeout session + retries + per-catalogue cache were added.
-- Next triage steps: TESS rotation periods for the 18 (spin-up test);
+- TESS ROTATION TEST (`triage_tess.py`; lightkurve 2.6 installed; coordinate
+  search, since CDS was down; Lomb-Scargle 0.2-13 d per sector; FAP < 1e-3;
+  periods must agree within 10% across sectors; ~13.7 d / 1 d flagged):
+  - X-ray detected: 5/18 fast (<10 d) vs G-matched X-ray-undetected
+    Muller-Horn controls 3/30. Fisher one-sided p = 0.12: SUGGESTIVE,
+    not significant.
+  - 5954979508893805056 (MH giant, the "most interesting"): P = 6.12 d in
+    4 sectors (20 ppt). R = 4.4 Rsun gives ~36 km/s, which points to an
+    RS CVn-type binary with a ~6-d companion; the 182 d / 4.7 Msun
+    inference was likely fooled by RV scatter. DOWNGRADED.
+  - 5226674761983825792 (our shortlist): 0.24 d in 4 sectors (3.9 ppt),
+    likely a W UMa contact binary (P ~ 0.48 d, LS at half period). That
+    explains the X-rays and the 1-mag overluminosity: LIKELY HIERARCHICAL
+    TRIPLE.
+  - Refuted 5839182174066052224: 0.62 d; refuted 6281177228434199296:
+    5.15 d. Both spun up, consistent with their refutations.
+  - Caveat: 21" TESS pixels, so neighbours may contribute; check
+    contamination.
+  - To firm up: run all ~340 X-ray-undetected MH candidates in the
+    footprint plus our candidates (~2-3 h); contamination check.
+- Remaining next steps:
   archival XMM/Chandra spectra for the ~12 with pointed data (XSPEC);
   GALAH/RAVE spectra for activity lines; DR4 epoch RVs on 2 Dec.
 - IR hidden-light test (`triage_ir.py`, G-Ks excess vs the Mamajek dwarf
