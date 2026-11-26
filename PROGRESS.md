@@ -86,10 +86,37 @@ and why, and the next steps.
   - Distribution: median f_M = 0.046 Msun; 1,403 sources have implied
     M2 > 1.4 Msun, and 11 have M2 > 3.
 
+- **Milestone 5: labels v1 (`labels/labels_v1.csv`, committed).**
+  - Primary source: El-Badry+2026 machine-readable Tables 3, 4 and 7, pulled
+    from the 3.2 GB CaltechDATA zip with HTTP range requests (about 300 kB
+    downloaded; `remote_zip.py`). The PDF text was NOT used for labels,
+    because the multi-column layout scrambles the Notes column.
+  - Supplementary hand-entered labels (each quoted in `labels.py`):
+    El-Badry+2023a App. E (1), El-Badry+2024 NS Table 3 (2), Simon+2026 (4).
+  - orbit_ok: 41 reliable / 30 refuted / 12 excluded. dark_ok: 41 / 31 / 11.
+  - Excluded (NaN): no or incomplete follow-up, possible EB, sdB primary, and
+    2 sources whose Table 4 membership contradicts their Table 7 note.
+  - Small decision: no label for "fainter than G = 15" sources; no guesses.
+- **Features (`features.py`).** 27 features covering orbit, physics, solution
+  quality, gaia_source diagnostics and photometry, plus two new physics
+  features: `log_rv_ratio` (Gaia RV peak-to-peak / predicted 2K) and
+  `period_over_baseline` (DR3 = 34 months, Holl+2023). 30 tests pass.
+- **Single-feature AUCs on the 71 labelled sources:**
+  - log_rv_ratio 0.975, but only 13 labelled sources have Gaia RVs. True
+    orbits sit at log ratio 0.00 +/- 0.10 (the predicted K matches); refuted
+    ones at -0.75.
+  - significance 0.89; goodness_of_fit 0.80.
+  - log_m2_dark 0.87, with HIGHER M2 meaning MORE likely spurious, which is
+    a selection effect (see open question).
+
+### Open question for the user
+- Mass features in the orbit-reliability model. All labels sit in the
+  extreme-M2 tail, where higher M2 means more likely spurious. A model given
+  M2 would learn to penalise massive companions, which pushes real black
+  holes down.
+
 ### Next
-- Milestone 5: build labels from El-Badry+2026 Table 7 (and its data DOI),
-  Simon+2026, El-Badry+2024 (NS) Table 3 and El-Badry+2023a Table E1, then
-  deduplicate.
+- Milestone 6 baseline, once the mass-feature question is settled.
 - Write the exact DR4 scoring rules (primary and secondary) early, since
   they constrain which features and outputs we freeze.
 - Phase 2 (after the freeze): multiwavelength follow-up (X-ray, UV, SED,
