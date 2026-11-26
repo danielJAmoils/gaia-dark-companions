@@ -140,7 +140,19 @@ and why, and the next steps.
     blends). Secure cases: ~4/18 vs 0/30, but that cut was chosen post
     hoc, so no p-value is claimed; the full control run decides.
     `contamination()` was added to triage_tess.py (plausible if < 10%).
-  - To firm up: run all ~340 X-ray-undetected MH candidates in the
+  - FULL CONTROL RUN DONE (340 X-ray-undetected MH candidates in the
+    eRASS1 footprint, G 9-15, all with TESS data):
+      fast (< 10 d, consistent): detected 5/18 (28%) vs controls 26/340
+        (8%), Fisher one-sided p = 0.013  <- the cleaner test (designed
+        before the full control results)
+      fast & not a plausible blend: 4/18 (22%) vs 6/340 (2%), p = 0.0008
+        (supporting only: the 10% blend threshold was set after seeing the
+        first 48 stars)
+    Confounds to address in a write-up: mixed origin of the detected
+    group (MH/shortlist/labelled) vs MH-only controls; distance and
+    evolutionary-state matching; X-ray flux-limit selection.
+    Output: data/interim/triage_tess_compare.csv.
+  - (superseded) To firm up: run all ~340 X-ray-undetected MH candidates in the
     footprint plus our candidates (~2-3 h); contamination check.
 - ARCHIVAL X-RAY SPECTRA AVAILABLE (data/interim/xray_archival_observations.csv):
   - 3397077345955454080 (MH MS, P_fit 82 d, M2_fit 3.0): ~1900 EPIC
