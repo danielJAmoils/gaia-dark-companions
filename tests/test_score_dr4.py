@@ -160,3 +160,19 @@ def test_dr4_dark_mass_scales_with_a0_and_parallax():
     np.testing.assert_allclose(fm(m_big.to_numpy()) / fm(m_base.to_numpy()), 8.0, rtol=1e-6)
     neg = sc.dr4_dark_mass(dr3, base.assign(parallax=-1.0))
     assert neg.isna().all()
+
+
+def test_dr4_dark_mass_given_m1_matches_frozen_method_and_lower_m1_lowers_m2():
+    """Sect. 9.2 helper: with M1 = the frozen m1_ms it must reproduce dr4_dark_mass exactly;
+    with a lower M1 it must give a lower M2; missing M1 or bad parallax gives NaN."""
+    d = _derived().set_index("source_id")
+    d = d[d.m2_dark.notna()].sample(500, random_state=1)
+    dr3 = d[["phot_g_mean_mag", "a_g_used"]]
+    dr4 = pd.DataFrame({"period": d.period, "a0": d.a0_mas, "a0_error": d.a0_mas / d.significance,
+                        "parallax": d.parallax}, index=d.index)
+    np.testing.assert_allclose(sc.dr4_dark_mass_given_m1(dr4, d.m1_ms).to_numpy(),
+                               sc.dr4_dark_mass(dr3, dr4).to_numpy(), rtol=1e-9)
+    assert (sc.dr4_dark_mass_given_m1(dr4, 0.5 * d.m1_ms) < sc.dr4_dark_mass_given_m1(dr4, d.m1_ms)).all()
+    m1 = d.m1_ms.copy(); m1.iloc[0] = np.nan
+    assert np.isnan(sc.dr4_dark_mass_given_m1(dr4, m1).iloc[0])
+    assert sc.dr4_dark_mass_given_m1(dr4.assign(parallax=-1.0), d.m1_ms).isna().all()

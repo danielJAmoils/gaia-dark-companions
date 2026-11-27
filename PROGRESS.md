@@ -5,6 +5,31 @@ and why, and the next steps.
 
 ---
 
+## 2026-11-27 (later): prereg 9.2, giant-mass figure, wind-accretion model (Task 7)
+- PREREG 9.2 (before DR4): exploratory Y2_cal for the 724 `giant_calibrated` candidates, M1 fixed at m1_cal from
+  phase2/giant_mass_pre_dr4.csv (hash checked at run time), plus m1_cal_lo/hi sensitivity.
+  - Implemented in dr4_runner.exploratory_giants together with the 9.1 dm_ms strata (9.1 had not been coded yet).
+  - score_dr4.dr4_dark_mass_given_m1, tested to reproduce dr4_dark_mass exactly when M1 = m1_ms.
+  - Identity rehearsal reproduces the pre-DR4 counts exactly (254 / 117 / 379), now asserted. Rehearsal passes.
+- FIGURE: figures/giant_mass_calibration.png/.pdf (scripts/fig_giant_mass.py). (a) M1/M_seis vs dm_ms for m1_ms and FLAME;
+  (b) frozen m2 vs calibrated m2 for the 879 giant candidates.
+- TASK 7, wind accretion (src/gaiadc/wind_accretion.py; phase2/WIND_ACCRETION_PRE_DR4.md + csv, sha256 a2c61920...):
+  - Formulas read in PDFs: Rodriguez+2024 (BHL Eq. 1, Reimers Eq. 3, v_esc Eq. 4, r^0.5 inflow loss Eq. 6), Xie & Yuan 2012
+    (Eq. 11 + Table 1). Giant wind speeds (<10-20 km/s) only via Pacucci & Loeb 2022 (secondhand). Nauenberg WD radius from
+    memory (Sirius B check). Choices: v_rel includes v_orb; orbit-averaged 1/d^2; cap at Mdot_w; band fraction 1 (upper bound).
+  - VALIDATION: reduction factors 0.0087/0.0033 vs R24 0.009/0.003; Mdot_Edd ok; R24 Eq. 5 normalisation is 6.1e-19
+    by exact arithmetic (paper writes 1e-18). DISCREPANCY in R24: their quoted Mdot/Mdot_Edd (5e-12, 5e-9) are 10-40x above
+    their own Eq. 5; our BH2 flux is inside their range, BH1 ~10x below it. We follow their equations.
+  - RESULTS (714 covered): BH hypothesis ~10^7 too faint (calibrated giants) even at v_esc; still 10^2.4 at 20 km/s winds.
+    Dwarfs uninformative (need winds < 50 km/s). Giants with NS-mass companions (146): if accretion reaches the NS
+    surface at the BHL rate, 63 should be detected even at v_esc and all 146 for slow giant winds; none are (6 detected,
+    all coronal). With the BH-style r^0.5 inflow loss: 0 at v_esc, 54 for winds <= 20 km/s. So the NS constraint is
+    CONDITIONAL on the inflow physics. WD: detectable only for slow winds without inflow loss.
+  - Sensitivity: beta_R = 0.02 -> 17/146 at v_esc. delta = 0.1 vs 0.5 changes the BH gap 10^6.7 -> 10^7.3.
+  - Corrected before commit: BH gap first written as 10^8 (it is 10^6.7 for delta = 0.5); detections among these
+    candidates are 37, not 49 (49 was all triaged sets).
+- 92 tests pass. Frozen file untouched.
+
 ## 2026-11-27: giant-mass calibration against APOKASC-3 asteroseismology (Task 6; pre-DR4 note)
 - Truth: APOKASC-3 (Pinsonneault+2025, VizieR J/ApJS/276/69 table4; mass definition and Gold/Silver read in the PDF,
   arXiv:2410.00102). 12,114 Gold+Silver giants with parallax S/N > 10; the table gives Gaia DR3 source_ids.

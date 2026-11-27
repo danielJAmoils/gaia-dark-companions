@@ -104,7 +104,10 @@ to prereg Sect. 9 as 9.2 (it is currently only in the phase-2 note; ask the user
   6. If it is finished before 2 Dec, commit it as a dated pre-DR4 note, because DR4 cannot check masses but readers will want to know it came first.
 - Ask the user before making a big methods choice, for example which mass catalogue is the "truth".
 
-### START HERE NOW: Task 7, a wind-accretion model for the eROSITA limits
+### DONE 27 Nov: Task 7 (see phase2/WIND_ACCRETION_PRE_DR4.md). Also done: prereg 9.2 + its code, giant-mass figure.
+### START HERE NOW: Task 8 (a0-vs-a1 check), then the 1 Dec dry run.
+
+### (original plan, kept) Task 7, a wind-accretion model for the eROSITA limits
 
 Predict L_X for a dormant compact object accreting the companion's wind: Bondi-Hoyle-Lyttleton with a radiatively inefficient flow, using wind mass-loss rates for dwarfs vs giants. Cite and verify the formulas from papers, and teach the physics to the user. Compare with the eRASS:3 limits in `data/interim/triage_erass3.csv`. Expect the limits to be too shallow except, perhaps, for black-hole-mass candidates around giants with strong winds. Turn "shallow" into a number. This is in the user's X-ray area, so explain carefully.
 

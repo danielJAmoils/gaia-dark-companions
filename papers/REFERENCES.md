@@ -318,3 +318,23 @@ arXiv:1106.2542 (PDF read: majewski2011_rjce.pdf; the PDF says "Accepted to ApJ"
 
 ### Zasowski G. et al. 2013, AJ 146, 81. "Target selection for the APOGEE survey"
 arXiv:1308.0351 (PDF read: zasowski2013_apogee_targeting.pdf). [PDF Eq. 1] A(Ks) = 0.918 (H − [4.5µ] − (H − [4.5µ])₀) and E(J − Ks) = 1.5 A(Ks) (the latter from Indebetouw et al. 2005, not read). (H − [4.5µ])₀ = 0.05 for WISE data. The journal reference (AJ 146, 81) is from memory: **UNVERIFIED**.
+
+## Wind accretion (added 2026-11-27)
+
+### Rodriguez A. C. et al. 2024, PASP 136, 024203 (arXiv:2311.05685) — now read in the PDF (Rodriguez2024_BH12_xray_radio.pdf)
+- [PDF Sect. 3.1] Eq. 1 BHL rate, Eq. 2 flux, Eq. 3 Reimers with beta_R = 0.1 (citing Reimers 1975, Choi+2016), Eq. 4
+  v_wind = 600 beta_w (M/Msun)^0.5 (R/Rsun)^-0.5 km/s, Eq. 5 scaling (normalisation "1e-18"; exact arithmetic gives 6.1e-19).
+- [PDF Sect. 3.2] Eq. 6 Mdot_horizon = Mdot_BHL (10 R_s/R_acc)^0.5 = sqrt(20) (v/c) Mdot_BHL; Eq. 7 = Xie & Yuan low branch.
+  Their quoted Mdot/Mdot_Edd (BH1 5e-12, BH2 5e-9) are 10-40x larger than their Eq. 5 implies (our check; see PROGRESS).
+- [PDF Table 1] Chandra 3-sigma limits: BH1 < 1.1e-14 erg/s/cm2 (L < 2.8e29), BH2 < 7.8e-15 (L < 1.2e30), 0.5-7 keV.
+  These differ from the arXiv abstract values noted above; the table values are the ones in this PDF version.
+
+### Xie F.-G. & Yuan F. 2012, MNRAS 427, 1580 (arXiv:1207.3113v2; PDF XieYuan2012_hotflow_efficiency.pdf)
+- [PDF Eq. 11, Table 1] eps = eps0 (Mdot_net/Mdot_c)^a, Mdot_c = 1e-2 Mdot_Edd = 0.1 L_Edd/c^2 (so Mdot_Edd = 10 L_Edd/c^2),
+  alpha = 0.1; coefficients for delta = 0.5, 0.1, 1e-2, 1e-3. The journal reference is from memory: **UNVERIFIED**.
+
+### Pacucci F. & Loeb A. 2022 (arXiv:2211.00019v1; PDF PacucciLoeb2022_LeoI_RGBwinds.pdf)
+- [PDF] RGB tip wind speeds "generally lower than 10 km/s (Yasuda et al. 2019)", terminal up to 20 km/s (El Mellah et al. 2020);
+  RGB mass-loss 1e-9 to 1e-8 Msun/yr (luminous RGB). Yasuda 2019 and El Mellah 2020 were NOT read. Journal reference not checked.
+
+### Suzuki T. K. 2007 (arXiv:0801.0050; IAU Symp. 247 proceedings) — downloaded, skimmed, not used.

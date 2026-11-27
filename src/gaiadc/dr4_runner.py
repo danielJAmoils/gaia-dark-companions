@@ -107,6 +107,65 @@ def secondary(fz: pd.DataFrame, dr4: pd.DataFrame, y: pd.Series, prim: pd.Series
     return out
 
 
+GIANT_CSV = REPO_ROOT / "phase2" / "giant_mass_pre_dr4.csv"
+GIANT_CSV_SHA256 = "793caa6d001461d09e49f2371f353072ffe8e478335eef52bb76c9570c773752"
+
+
+def exploratory_giants(fz: pd.DataFrame, dr4: pd.DataFrame, y: pd.Series, prim: pd.Series,
+                       dm_ms: pd.Series, n_boot: int = 2000) -> dict:
+    """EXPLORATORY analyses fixed before DR4 (prereg Sect. 9.1 and 9.2).
+    9.1: primary (Y) and secondary (Y2) metrics separately for dm_ms < -2 (giants) and >= -2.
+    9.2: on the 'giant_calibrated' candidates of phase2/giant_mass_pre_dr4.csv, Y2 recomputed
+         with the pre-DR4 asteroseismic M1 (m1_cal, and its 16/84% values), same DR4 f_M."""
+    import hashlib
+    out = {"label": "EXPLORATORY (prereg Sect. 9.1, 9.2)"}
+    dm = dm_ms.reindex(fz.index)
+    strata = {"giant_dm_ms_lt_-2": dm < -2, "dwarf_dm_ms_ge_-2": dm >= -2}
+    cand = prim & (fz.m2_dark >= sc.M2_DARK_MIN) & ~fz.veto_implausible.astype(bool)
+    m2_4 = sc.dr4_dark_mass(fz.loc[cand], dr4) if len(dr4) else pd.Series(np.nan, index=fz.index[cand])
+    y2 = sc.dark_companion_outcome(y[cand], m2_4)
+    out["sect_9_1"] = {}
+    for name, s in strata.items():
+        p = prim & s
+        blk = {"n_primary": int(p.sum()), "n_Y1": int((y[p] == 1).sum()), "n_Y0": int((y[p] == 0).sum())}
+        for s_ in ("score_primary", "score_significance"):
+            a, ci, n = sc.auc_with_ci(y[p], fz.loc[p, s_], n_boot=n_boot)
+            blk[f"auc_Y_{s_}"] = {"auc": a, "ci95": ci, "n": n}
+        c = cand & s
+        yy = y2.reindex(fz.index[c])
+        blk.update({"n_candidates": int(c.sum()), "n_Y2_1": int((yy == 1).sum()), "n_Y2_0": int((yy == 0).sum())})
+        a, ci, n = sc.auc_with_ci(yy, fz.loc[c, "candidate_score"], n_boot=n_boot)
+        blk["auc_Y2_candidate_score"] = {"auc": a, "ci95": ci, "n": n}
+        blk["top50_Y2_candidate_score"] = sc.topn_confirmed_fraction(yy, fz.loc[c, "candidate_score"], ns=(50,))
+        out["sect_9_1"][name] = blk
+    if not GIANT_CSV.exists():
+        out["sect_9_2"] = {"status": "phase2/giant_mass_pre_dr4.csv missing"}
+        return out
+    sha = hashlib.sha256(GIANT_CSV.read_bytes()).hexdigest()
+    g = pd.read_csv(GIANT_CSV).set_index("source_id")
+    g = g[g.giant_status == "giant_calibrated"]
+    g = g[g.index.isin(fz.index[cand])]
+    blk = {"csv_sha256": sha, "csv_sha256_matches_note": sha == GIANT_CSV_SHA256, "n_giant_calibrated": int(len(g)),
+           "n_Y2_1_frozen_M1": int((y2.reindex(g.index) == 1).sum())}
+    for col in ("m1_cal", "m1_cal_lo", "m1_cal_hi"):
+        m2c = sc.dr4_dark_mass_given_m1(dr4, g[col]) if len(dr4) else pd.Series(np.nan, index=g.index)
+        y2c = sc.dark_companion_outcome(y.reindex(g.index), m2c)
+        r = {"n_Y2_1": int((y2c == 1).sum()), "n_Y2_0": int((y2c == 0).sum()), "n_excluded": int(y2c.isna().sum())}
+        if col == "m1_cal":
+            a, ci, n = sc.auc_with_ci(y2c, fz.loc[g.index, "candidate_score"], n_boot=n_boot)
+            r["auc_candidate_score"] = {"auc": a, "ci95": ci, "n": n}
+            r["top50_candidate_score"] = sc.topn_confirmed_fraction(y2c, fz.loc[g.index, "candidate_score"], ns=(50,))
+        blk[f"Y2_with_{col}"] = r
+    out["sect_9_2"] = blk
+    return out
+
+
+def _load_dm_ms() -> pd.Series:
+    from gaiadc.paths import INTERIM_DIR
+    d = pd.read_parquet(INTERIM_DIR / "derived.parquet", columns=["source_id", "dm_ms"])
+    return d.set_index("source_id")["dm_ms"]
+
+
 def score(frozen: pd.DataFrame, neigh: pd.DataFrame, orbits_raw: pd.DataFrame,
           n_boot: int = 2000) -> dict:
     """All preregistered analyses. Returns a JSON-serialisable dict."""
@@ -161,6 +220,7 @@ def score(frozen: pd.DataFrame, neigh: pd.DataFrame, orbits_raw: pd.DataFrame,
             sub = fz[fz.subset.isin(["unresolved", "labelled"])].copy(); sub["Y"] = y.reindex(sub.index)
             block["named_subsets"] = sub[["subset", "score_primary", "candidate_score", "Y"]].reset_index().to_dict("records")
             block["secondary_Y2"] = secondary(fz, dr4, y, prim, n_boot=n_boot)
+            block["exploratory_giants"] = exploratory_giants(fz, dr4, y, prim, _load_dm_ms(), n_boot=n_boot)
         res["analyses"][vname] = block
     return res
 
@@ -202,6 +262,19 @@ def rehearse(seed: int = 0) -> None:
     print(f"[identity] secondary: {s2['n_candidates']} candidates, Y2=1 {s2['n_Y2_1']}, Y2=0 {s2['n_Y2_0']}, "
           f"excluded {s2['n_excluded']}")
     assert s2["n_Y2_0"] == 0 and s2["n_excluded"] == 0, "identity rehearsal must keep every dark companion"
+    eg = blk["exploratory_giants"]
+    for k, v in eg["sect_9_1"].items():
+        print(f"[identity] 9.1 {k}: primary n={v['n_primary']} (Y0={v['n_Y0']}), candidates {v['n_candidates']}, Y2=1 {v['n_Y2_1']}")
+    e2 = eg["sect_9_2"]
+    print(f"[identity] 9.2: {e2['n_giant_calibrated']} giant_calibrated, csv hash ok {e2['csv_sha256_matches_note']}; "
+          f"Y2=1 with frozen M1 {e2['n_Y2_1_frozen_M1']}, with m1_cal {e2['Y2_with_m1_cal']['n_Y2_1']} "
+          f"(lo {e2['Y2_with_m1_cal_lo']['n_Y2_1']}, hi {e2['Y2_with_m1_cal_hi']['n_Y2_1']})")
+    assert e2["csv_sha256_matches_note"]
+    gc = pd.read_csv(GIANT_CSV).query("giant_status == 'giant_calibrated'")
+    for col in ("m1_cal", "m1_cal_lo", "m1_cal_hi"):   # identity: DR4 = DR3, so Y2_cal must equal the pre-DR4 counts
+        m2col = col.replace("m1", "m2")
+        assert e2[f"Y2_with_{col}"]["n_Y2_1"] == int((gc[m2col] >= sc.M2_DARK_MIN).sum()), col
+    assert sum(v["n_candidates"] for v in eg["sect_9_1"].values()) <= s2["n_candidates"]
     # corrupted: scale period by x1.5 for 30% ("wrong"), drop 10% ("no DR4 orbit")
     bad = rng.random(len(orb)) < 0.30; gone = rng.random(len(orb)) < 0.10
     orb2 = orb.copy(); orb2.loc[bad, "period"] *= 1.5; orb2 = orb2[~gone]

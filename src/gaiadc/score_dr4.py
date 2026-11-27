@@ -139,6 +139,19 @@ def dr4_dark_mass(dr3: pd.DataFrame, dr4: pd.DataFrame, ms: pd.DataFrame | None 
     return pd.Series(companion_mass_dark(fm, m1), index=j.index).reindex(dr3.index)
 
 
+def dr4_dark_mass_given_m1(dr4: pd.DataFrame, m1: pd.Series) -> pd.Series:
+    """Exploratory (prereg Sect. 9.2): dark-companion mass from the DR4 orbit's mass function
+    with a FIXED, externally supplied M1 (e.g. the pre-DR4 asteroseismic calibration).
+    f_M = (a0_DR4 / plx_DR4)^3 / P_DR4^2 exactly as in dr4_dark_mass; index = DR3 source_id."""
+    from gaiadc.physics import astrometric_mass_function, companion_mass_dark
+    j = dr4.join(m1.rename("m1_fixed"), how="inner")
+    a4, _ = _dr4_a0(j)
+    plx = j["parallax"].to_numpy(float)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        fm = np.where(plx > 0, astrometric_mass_function(np.asarray(a4, float), plx, j.period.to_numpy(float)), np.nan)
+    return pd.Series(companion_mass_dark(fm, j["m1_fixed"].to_numpy(float)), index=j.index).reindex(m1.index)
+
+
 def dark_companion_outcome(y: pd.Series, m2_dr4: pd.Series) -> pd.Series:
     """Secondary outcome Y2 (defined only for the DR3 m2_dark >= 1.4 candidates passed in):
     Y2 = 1 if Y = 1 and the DR4 orbit implies m2_dark >= 1.4 Msun;

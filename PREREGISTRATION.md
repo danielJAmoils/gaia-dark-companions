@@ -185,3 +185,18 @@ This note was written after the phase-2 RV results were seen, but before any DR4
 - For the giant candidates FLAME gives a median of 2.28 Msun, close to the main-sequence value.
 - For the one giant calibrator with a measured mass, the Gaia BH2 primary (1.07 ± 0.19 Msun; El-Badry et al. 2023b), the main-sequence method gives 2.02 Msun and FLAME 2.60 Msun. Both overestimate it about 2×.
 - The FLAME-based Y2 variant in 9.1 is therefore dropped. The stratification by `dm_ms` stays as stated.
+
+### 9.2 Added 27 Nov 2026, after the freeze and BEFORE the DR4 release: Y2 with an asteroseismically calibrated giant M1 (exploratory)
+
+**Why.** Sect. 9.1 found that most secondary-test candidates are giants with an inflated main-sequence M1. We have since calibrated photometric masses against 12,114 APOKASC-3 red giants with asteroseismic masses (`phase2/GIANT_MASS_PRE_DR4.md`). The frozen M1 is too high by a median ×1.67 (RGB) to ×2.11 (red clump). With a calibrated M1, 254 of the 724 calibrated giant candidates keep m2_dark ≥ 1.4 Msun. As preregistered, Y2 uses the frozen M1 for the DR4 orbit too, so for giants it measures "the orbit and its mass function reproduce" more than "the companion is compact".
+
+**What is added.** Nothing in the preregistered analysis changes, and `dr3_frozen.csv` is untouched. In addition, and labelled exploratory, we will report:
+- **Sample:** the candidates with `giant_status == "giant_calibrated"` in `phase2/giant_mass_pre_dr4.csv` (SHA-256 `793caa6d001461d09e49f2371f353072ffe8e478335eef52bb76c9570c773752`; 724 rows, all among the 1,344 secondary-test candidates).
+- **Outcome Y2_cal:** defined exactly like Y2 (Sect. 4), except that the DR4 dark-companion mass is computed with M1 fixed at that file's `m1_cal`, not at the main-sequence M1 recomputed from the DR4 parallax. The mass function f_M still comes from the DR4 orbit (a0, P, parallax).
+- **Metrics:** the counts of Y2_cal = 1 and Y2_cal = 0, set beside Y2 (frozen M1) for the same stars; the AUC of `candidate_score` for Y2_cal with a bootstrap 95% CI; and the top-50 Y2_cal fraction.
+- **Sensitivity:** the same counts with `m1_cal_lo` and `m1_cal_hi` (the 16% and 84% M1).
+- Giants outside the calibration (`giant_outside_coverage`, `giant_no_ir_photometry`) are not included.
+
+**Implementation.** `gaiadc.dr4_runner.exploratory_giants`, which also implements the 9.1 strata. It runs inside `score` and checks the CSV hash. The identity rehearsal (DR4 = DR3) reproduces the pre-DR4 counts.
+
+This section was written after the asteroseismic calibration results were seen, but before any DR4 data existed.
