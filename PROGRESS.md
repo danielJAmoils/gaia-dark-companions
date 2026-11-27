@@ -5,6 +5,23 @@ and why, and the next steps.
 
 ---
 
+## 2026-11-27 (night): shortlist literature check; CORRECTION on novelty; KIC 3975085 case study
+- Shortlist: 28 candidates with m2 >= 2 Msun after the giant calibration (9 dwarfs, 19 calibrated giants), excluding
+  a0/a1 luminous flags. None in El-Badry 2026 tables; none has a dedicated SIMBAD paper (catalogues + Gaia DR3 overview).
+  5 are in the Muller-Horn 2026 RGB+BH list (1594082579405063168, 2024006087019202688, 3447366499550224256,
+  6026372005837171072, 6719933563947862784).
+- CORRECTION (novelty of Task 6): Muller-Horn et al. 2026 ALSO derived giant masses from APOKASC-3 (gradient boosting
+  trained on APOKASC-3; their Sect. 3 / appendix, read in PDF). For 274 shared calibrated giants our m1_cal/their mass =
+  0.967 (scatter 0.062 dex); m1_ms/their mass = 1.71. This is agreement between two implementations of the SAME calibration,
+  not independent validation, and APOKASC-calibrated giant masses for Gaia binary candidates are NOT new. What remains ours:
+  quantifying the m1_ms and FLAME bias, and applying the correction to the preregistered sample (prereg 9.2).
+- KIC 3975085 = 2073227344255464320 (phase2/CASE_KIC3975085_PRE_DR4.md): independent Kepler pulsation-timing orbit
+  (Murphy+2018): P 921.3 d, e 0.175, a1 sin i 1.79 AU, f(M) 0.903 -> M2 >= ~2.6 Msun. Gaia DR3: P 794 +/- 20 (6 sigma off),
+  e 0.35, a0 sin i 1.24 AU. Dated predictions: DR4 P ~921 d (so the DR3 orbit scores Y = 0: a known benchmark false negative);
+  a0 sin i < a1 sin i (luminous inner binary / triple favoured); a0 sin i ~ 1.79 AU would mean a dark mass-gap companion.
+  Flares (Davenport 2016, 271) and 1.14 d rotation (Nielsen 2013) noted; nearest Gaia neighbour 6" and 8.4 mag fainter.
+- Timing: the user pointed out Task 8 took ~20 min, not the 1.5 h I reported; I do not measure wall-clock time precisely.
+
 ## 2026-11-27 (evening): Task 8, AstroSpectroSB1 a0-vs-a1 check (phase2/A0A1_CHECK_PRE_DR4.md)
 - r = a0 sin i / (sqrt(C^2+H^2) plx); dark companion r = 1, luminous r < 1, r > 1 needs a light hot companion.
 - corr_vec decoded: column-major upper triangle over the fitted parameters; bit_index = N fitted bits + leading 1

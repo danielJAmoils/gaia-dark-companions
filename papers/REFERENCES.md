@@ -350,3 +350,12 @@ arXiv:1308.0351 (PDF read: zasowski2013_apogee_targeting.pdf). [PDF Eq. 1] A(Ks)
 - **Lindegren et al. 2021** [PDF]: "The global parallax zero point of EDR3 is about -17 uas".
 - **Yamaguchi N., El-Badry K. et al. 2024, PASP 136, 084202** (arXiv:2405.06020) [abs]: 31 WD+MS AstroSpectroSB1 with new RVs;
   joint fits constrain the flux ratio S <~ 0.02. Per-object prior art for using the astrometry/RV comparison.
+
+## KIC 3975085 case study (added 2026-11-27)
+- **Murphy S. J. et al. 2018, MNRAS 474, 4322** (arXiv:1712.00022, PDF Murphy2018_PMbinaries_V.pdf): phase-modulation orbits of
+  341 Kepler A/F binaries. KIC 3975085 appears only in Table 2 (VizieR orbits1): P 921.3 d, a1 sin i/c 893.8 s, e 0.1748,
+  f(M) 0.903 Msun, K1 20.83 km/s. Not discussed in the text (searched). Not in paper VI (arXiv:2003.02282, searched).
+- **Muller-Horn et al. 2026** [PDF]: giant masses from a gradient-boosting model trained on APOKASC-3 (Sect. 3 and appendix).
+- Catalogue values only (VizieR, not the papers): Davenport 2016 ApJ 829, 23 (Kepler flares; KIC 3975085: 271 flare
+  candidates); Nielsen et al. 2013 A&A 557, L10 (Prot 1.14 d); Frasca et al. 2016 A&A 594, A39 (LAMOST: A9V, Teff 7546 K,
+  log g 3.85, vsini 190 +/- 54 km/s).
