@@ -5,7 +5,18 @@ and why, and the next steps.
 
 ---
 
-## STATUS AT END OF AUTONOMOUS WORK (2026-11-26 ~06:30): what needs the USER
+## FROZEN 2026-11-26 22:22 (user: "ok go ahead and freeze")
+- `python -m gaiadc.freeze --candidate-source tail` wrote predictions/dr3_frozen.csv (168,065 rows, 36 columns, 44 MB).
+  SHA-256 ec3c5d32ebe9400db8c958900d41bc65b13e8beaa0bba9bdf2312221d13ac26d, freeze commit 71140c0, pushed.
+  A fresh clone gives the same hash.
+- Checks: 61 tests passed; BH1 score_primary 0.70 (rank 2 in its bin), BH2 0.86 (rank 1);
+  1,344 candidates in the analysis; 2 vetoed.
+- Last-minute prereg correction: labelled subset 281, not 282 (one labelled source is assigned `unresolved`).
+- NEVER MODIFY predictions/dr3_frozen.csv.
+- STILL TO DO (user): the repo is PRIVATE, so there is no public timestamp yet. Before 2 Dec: Zenodo/OSF deposit, or make the
+  repo public, or publish the hash. On DR4 day: `python -m gaiadc.dr4_runner fetch --tap <url>`, then `score`.
+
+## (superseded) STATUS AT END OF AUTONOMOUS WORK (2026-11-26 ~06:30): what needs the USER
 1. FREEZE: review PREREGISTRATION.md; choose --candidate-source (Claude
    suggests `tail`, disclosed as post hoc); run
    `python -m gaiadc.freeze --candidate-source tail`; paste the SHA-256 into
