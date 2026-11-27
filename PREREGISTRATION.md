@@ -180,3 +180,8 @@ Any deviation from this plan, such as a DR4 schema change or a matching problem,
 - optionally, Y2 recomputed with Gaia DR3 FLAME masses where available, clearly labelled as a different M1 method.
 
 This note was written after the phase-2 RV results were seen, but before any DR4 data existed.
+
+**Clarification to 9.1 (27 Nov 2026, still before DR4).** Gaia DR3 FLAME masses do not correct the giant masses.
+- For the giant candidates FLAME gives a median of 2.28 Msun, close to the main-sequence value.
+- For the one giant calibrator with a measured mass, the Gaia BH2 primary (1.07 ± 0.19 Msun; El-Badry et al. 2023b), the main-sequence method gives 2.02 Msun and FLAME 2.60 Msun. Both overestimate it about 2×.
+- The FLAME-based Y2 variant in 9.1 is therefore dropped. The stratification by `dm_ms` stays as stated.

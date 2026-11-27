@@ -5,6 +5,21 @@ and why, and the next steps.
 
 ---
 
+## 2026-11-27: giant masses with FLAME; 72 km/s star; hot-star RV amendment
+- FLAME (Gaia DR3 astrophysical_parameters): 803 of 1,344 candidates have mass_flame (data/interim/flame_candidates.parquet).
+  - Giants: FLAME median 2.28 vs main-sequence 2.24 Msun, so FLAME does NOT lower the giant masses.
+  - With FLAME, 331 of 410 giants keep m2 >= 1.4; dwarfs 299 of 393.
+- CALIBRATION: the Gaia BH2 giant (measured 1.07 +/- 0.19 Msun, El-Badry+2023b, read in the PDF) gets 2.02 (main-sequence)
+  and 2.60 (FLAME, flag '10'). Both are ~2x too high. Gaia BH1 (dwarf): 0.98 and 0.91, fine.
+  - So the giant inflation is real for the one calibrator, and FLAME is not a fix. Prereg 9.1 clarified (FLAME variant dropped).
+  - A real fix needs asteroseismic or spectroscopic masses (e.g. APOKASC/APOGEE), which is phase-2 work. A giant's mass
+    from L and Teff alone is degenerate (RGB vs red clump).
+  - The meaning of flags_flame was not verified.
+- 3369528356272086528 (A0 star, Teff ~9,800 K): 12 APOGEE RVs jump up to 71 km/s in 1 day. No circular orbit with P = 0.3-60 d
+  beats noise (rms 10.4 vs 11.0 km/s for noise), so this is measurement failure for a hot star, not a hidden binary.
+- Pattern: ALL RV-"inconsistent" verdicts are hot stars (6,100-10,200 K); all "supported" are cool giants.
+  Pre-DR4 amendment: hot-star (> 7000 K) predictions withdrawn (phase2/RV_ARCHIVAL_PRE_DR4.md, amended csv). Threshold post hoc.
+
 ## 2026-11-27: follow-up of 2127900555635640832 (= KIC 10267850, F3V, SIMBAD SB*)
 - The only RV-"supported" frozen candidate that is not a giant (dm_ms -0.88).
   - Gaia GSP-Spec: Teff 7019 K, logg 4.18, [M/H] -0.16, so a slightly evolved F star with M1 ~1.5-1.6 (frozen 1.78).
