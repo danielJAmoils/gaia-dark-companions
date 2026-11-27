@@ -700,3 +700,27 @@ and why, and the next steps.
 - CONCLUSION: consistent with a flaring active star (as STONKS said); no X-ray evidence for an accreting compact
   object. Remaining caveat: a variable accretor cannot be strictly excluded, but nothing requires one.
 - Figures: figures/xmm_3397_lightcurve.png (unscreened, shows the 2019 proton flare), figures/xmm_3397_lightcurve_clean.png.
+
+### Audit of the 3397 X-ray claims (2026-11-26, after the user asked "are you sure?")
+- Reproducibility: the key test was first computed inline. It is now scripts/xmm_3397_keytest.py (per-camera
+  ARF ratio from the ARF files). The full recipe (build, data URLs, run order) is in docker/heasoft/RECIPE.md,
+  and the official HEASoft kit is copied there unmodified.
+- Validation re-checked: the unscreened run has 0 channel difference in all 12 spectra. (In the --clean run the pn
+  "validation" rows differ by design, because screening removes time. MOS loses no time in either epoch under
+  the 0.35 cts/s cut: 2019 MOS exposure 15.8 ks before and after.)
+- CORRECTIONS to the numbers above:
+  * Poisson P(N <= 18 | 63.8) = 1.3e-11 (not ~1e-12). That treats the 2021 rate as exact. When the Poisson
+    uncertainty of the 2021 counts is marginalised (MC), P = 2e-5 (~4 sigma), and the 2.5th percentile of the
+    expected 2019 net is 33 counts (vs 7 observed). This conservative number is the one to quote.
+  * Drop factors, ARF-corrected and screened: hard 4-8 keV 7.3x, soft 0.3-2 keV 6.3x (the "7.9x" soft
+    number above was not like-for-like). Hard and soft fall by comparable factors, so the conclusion is unchanged.
+- Minor caveat: in the screened run the 2019 pn "flare" block (last ~2.8 ks, 2.7x the lowest block) coincides
+  with the end of the soft-proton episode, so it may be residual background. It is not used in any conclusion.
+- SCOPE (important): this tests for an ACCRETION signature only. A dark companion in an 82 d detached orbit is
+  expected to accrete very little and be X-ray faint either way, so finding coronal emission neither confirms
+  nor refutes a dark companion. It shows that the X-ray source is the active star. The high activity
+  (log Lx/Lbol ~ -3 in 2021) is itself an open question for the astrometric solution (youth or fast rotation?).
+  Not investigated.
+- Value: modest. STONKS already called this a stellar flare. New: the spectral fit, the screening lesson
+  (unscreened PPS spectra produced a spurious 2019 hard tail), the persistence test, and the Gaia link. It is
+  about one paragraph in the paper and not needed for the DR4 freeze.
