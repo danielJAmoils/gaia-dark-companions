@@ -5,6 +5,17 @@ and why, and the next steps.
 
 ---
 
+## 2026-11-27 (late night): KIC 3975085 deeper look; CORRECTION to its P1 prediction
+- Kepler LC (15 quarters) + TESS (TIC 184471433, verified via TIC v8.2; SPOC 14/41/54/55, QLP 81/82).
+- Our 2-mode pulsation timing: a1 sin i/c = 898 +/- 10 s (Murphy 894: robust), but P = 995 +/- 4 d (formal) vs Murphy
+  921 +/- 3. Unresolved method dependence (1.5 orbits of Kepler). CORRECTION: the same-day prediction "DR4 P = 921 +/- 10 d"
+  was overconfident; amended to ~900-1010 d. The decisive a0-vs-a1 prediction is unaffected.
+- TESS cannot extend the timing baseline: the two modes' phases drift intrinsically across multi-year gaps.
+- 1.14-d signal: coherent pure sinusoid, no subharmonic/harmonics/unequal minima -> no ellipsoidal inner binary. No eclipses.
+- LAMOST 2 epochs at nearly the same orbital phase (uninformative). Gaia vbroad 203 km/s; RVs uninformative.
+- I first launched a TESS search with a TIC number I had not looked up (120570418); it returned nothing and was replaced
+  by the verified TIC 184471433. Noted because the user's rule is never to invent IDs.
+
 ## 2026-11-27 (night): shortlist literature check; CORRECTION on novelty; KIC 3975085 case study
 - Shortlist: 28 candidates with m2 >= 2 Msun after the giant calibration (9 dwarfs, 19 calibrated giants), excluding
   a0/a1 luminous flags. None in El-Badry 2026 tables; none has a dedicated SIMBAD paper (catalogues + Gaia DR3 overview).
