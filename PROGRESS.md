@@ -701,6 +701,22 @@ and why, and the next steps.
   object. Remaining caveat: a variable accretor cannot be strictly excluded, but nothing requires one.
 - Figures: figures/xmm_3397_lightcurve.png (unscreened, shows the 2019 proton flare), figures/xmm_3397_lightcurve_clean.png.
 
+### Status of the X-ray candidates + new data found (2026-11-26, evening)
+- Object status (18 X-ray-detected; xray_combined.csv + triage_tess_compare.csv):
+  - Explained:
+    - 5954979508893805056: TESS 6.12 d, likely RS CVn.
+    - 5226674761983825792: 0.24 d, likely contact-binary triple.
+    - 3397077345955454080: flaring active star; TESS sectors disagree, so no secure rotation period.
+    - 5839182174066052224 and 6281177228434199296: refuted labels.
+  - Not examined individually (12): only the population argument applies (all log Lx/Lbol <= -3.06, the coronal range).
+  - Most worth a look: 4149900446250582912 (MH MS, 5XMM, L_X 1.2e31, log Lx/Lbol -3.06 = AT saturation, TESS 24 ppt
+    but sectors disagree) and 4201219395570443392 (2RXS, 26" match, so the association is uncertain).
+- NEW DATA (verified on erosita.mpe.mpg.de/dr2): eROSITA-DE DR2, released 31 Jul 2026 (Ramos-Ceja+ 2026,
+  arXiv:2607.27772, A&A 712, 171). It is a cumulative eRASS:3 catalogue (1,911,744 point sources, 0.2-2.3 keV), about 2x deeper
+  than eRASS1, over the same western-hemisphere footprint, plus an updated upper-flux-limit server (HEALPix 3-sigma limits,
+  0.2-2.3 and 2.3-5 keV). Our triage used eRASS1 only, so it should be rerun on DR2.
+  Not yet checked: the upper-limit server interface, and whether HEASARC/TAP serves DR2.
+
 ### Audit of the 3397 X-ray claims (2026-11-26, after the user asked "are you sure?")
 - Reproducibility: the key test was first computed inline. It is now scripts/xmm_3397_keytest.py (per-camera
   ARF ratio from the ARF files). The full recipe (build, data URLs, run order) is in docker/heasoft/RECIPE.md,
