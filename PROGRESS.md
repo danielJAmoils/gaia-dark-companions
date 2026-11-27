@@ -5,6 +5,29 @@ and why, and the next steps.
 
 ---
 
+## 2026-11-26 night: phase 2, eROSITA DR2 (eRASS:3) triage (`triage_erass3.py`; post hoc)
+- Data access without the 1.4 GB catalogue: the official eRODat JSON cone search (DR2_Main) and the multi-position
+  upper-limit API. HEASARC has no eRASS:3; CDS was down; the Harvard VizieR mirror has J/A+A/712/A171 (used to check columns).
+- Sample: 1,401 frozen candidates + 668 Muller-Horn + BH3 = 2,070 sources; 1,088 in eROSITA-DE (l > 179.944).
+- BUG CAUGHT BEFORE USE: in the upper-limit API, band '024' is 0.2-2.3 keV and '023' is 2.3-5 keV. This is inferred
+  from depth and not stated on the DR2 page. Using '023' would have weakened every limit ~10x.
+- Validation:
+  - all 6 eRASS1 detections recovered (flux ratios 0.69-1.33); BH2 still undetected; BH1 and BH3 outside the footprint;
+  - 0 optical-loading flags, 0 extended; ~2-3 chance matches expected (1,088 x 0.23%).
+  - L_bol tests: our route reproduces Mamajek's own logL to <= 0.05 dex for Bp-Rp <= 4. It is NOT valid for later M
+    types (up to 0.3 dex off), so no L_bol is given there.
+- RESULTS: 49 detected (39 frozen candidates, of which 37 are in_primary_analysis; 10 Muller-Horn).
+  - ALL have log Lx/Lbol between -5.8 and -3.4, so none is above coronal saturation. This is consistent with eRASS1.
+  - Both detected labelled candidates are refuted orbits (5839182174066052224, 6281177228434199296).
+  - Non-detections: median L_X < 7.7e30 erg/s, log Lx/Lbol < -4.0, too shallow to constrain accretion without a model.
+- PRE-DR4 EXPLORATORY HYPOTHESIS, committed before DR4: phase2/XRAY_HYPOTHESIS_PRE_DR4.md and
+  phase2/erass3_flags_pre_dr4.csv (sha256 aebb5949...0d42).
+  - Claim: X-ray detection -> less often confirmed, controlling for significance, G and parallax.
+  - The confound is strong: detected median G 10.2 vs 12.8, parallax 2.04 vs 0.66 mas.
+  - Test: `python -m gaiadc.phase2_xray_test` after the DR4 fetch.
+  - Calibration: 7% false positives over 200 nulls; power ~0.6-0.9 only for a strong effect.
+- 66 tests pass. The frozen file is untouched.
+
 ## FROZEN 2026-11-26 22:22 (user: "ok go ahead and freeze")
 - `python -m gaiadc.freeze --candidate-source tail` wrote predictions/dr3_frozen.csv (168,065 rows, 36 columns, 44 MB).
   SHA-256 ec3c5d32ebe9400db8c958900d41bc65b13e8beaa0bba9bdf2312221d13ac26d, freeze commit 71140c0, pushed.
