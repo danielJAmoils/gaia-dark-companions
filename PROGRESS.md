@@ -5,6 +5,14 @@ and why, and the next steps.
 
 ---
 
+## 2026-11-27 (late night): Kepler pulsation-timing orbits vs DR3 (phase2/KEPLER_PM_VS_DR3_PRE_DR4.md)
+- Murphy+2018 (339 PM binaries) -> Gaia via TIC v8.2 cones (the ARI positional upload sat QUEUED for 30 min; abandoned).
+  Two parsing bugs fixed on the way (itertuples renames _RA; VizieR TSV dashes line).
+- 20 have DR3 Orbital solutions, all unlabelled and in the primary analysis. Periods agree for 19/20; DR3 period errors look
+  ~sqrt(2) too small (mean z^2 1.95 without the outlier). Median a0 sin i / a1 sin i = 0.97.
+- KIC 6939291 (2102706109980360448): f(M) 0.40 but DR3 m2_dark 0.86 -> a luminous companion makes DR3 UNDERestimate M2.
+- Dated pred_Y for the 20 (19 x Y=1, KIC 3975085 Y=0): an external truth set for separating "wrong parameters" from "fake binary".
+
 ## 2026-11-27 (late night): KIC 3975085 deeper look; CORRECTION to its P1 prediction
 - Kepler LC (15 quarters) + TESS (TIC 184471433, verified via TIC v8.2; SPOC 14/41/54/55, QLP 81/82).
 - Our 2-mode pulsation timing: a1 sin i/c = 898 +/- 10 s (Murphy 894: robust), but P = 995 +/- 4 d (formal) vs Murphy
