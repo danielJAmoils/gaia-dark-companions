@@ -53,9 +53,20 @@ os.environ.setdefault("HEADASNOQUERY", "1")      # non-interactive container: no
 os.environ.setdefault("HEADASPROMPT", "/dev/null")
 
 
+DATASET = os.environ.get("XSPEC_DATA", "pps")    # "pps" (pipeline spectra) or "clean" (soft-proton screened,
+if DATASET == "clean":                            #  rebuilt from events by scripts/xmm_flare_split.py --clean)
+    WORK = f"{REPO}/data/interim/xspec_3397_split_clean"
+
+
 def prepare():
     os.makedirs(WORK, exist_ok=True)
     out = []
+    if DATASET == "clean":
+        for lab, *_ in SPECTRA:
+            subprocess.run(["ftgrouppha", f"infile={WORK}/{lab}_all_src.fits", f"outfile={WORK}/{lab}.grp",
+                            "grouptype=min", "groupscale=1", "clobber=yes"], check=True)
+            out.append(lab)
+        return out
     for lab, ep, src, bkg, arf, rmf in SPECTRA:
         for kind, f in (("src", src), ("bkg", bkg), ("arf", arf)):
             fits.open(f).writeto(f"{WORK}/{lab}_{kind}.fits", overwrite=True)

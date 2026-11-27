@@ -676,3 +676,27 @@ and why, and the next steps.
 - Bug noted in the earlier no-HEASoft fitter (xmm_fit.py): its background scaling used the BACKSCAL ratio
   only, without the EXPOSURE ratio. Those earlier numbers are superseded by XSPEC.
 - Figure: figures/xspec_3397_pn.png.
+
+### Flare split / background screening, 3397077345955454080 (scripts/xmm_flare_split.py)
+- PPS event lists (PIEVLI/MIEVLI) + FBKTSR fetched from the HEASARC mirror (49 MB, data/external/xmm_*/evt).
+- VALIDATION: all 12 PPS source/background spectra rebuilt from the events with the selection recorded in their
+  headers reproduce the PPS spectra EXACTLY (0 count difference in every channel). The pn DSS CCDNR value (1) is
+  not the event chip number (the source is on pn CCD 10). The chip is taken from the region, with its own GTI.
+- Flare rule fixed before looking: Bayesian blocks (events, p0 = 0.01) on pn source events; flare = blocks with
+  rate > 2x the lowest block.
+- CORRECTION: the 2019 "hard excess" was SOFT-PROTON BACKGROUND, not the star. The PPS spectra are not
+  flare-screened, and the 2019 FBKTSR rises strongly in the last ~6 ks. After standard screening (full-field
+  PATTERN==0, 10-12 keV, 100 s bins; pn < 0.4, MOS < 0.35 cts/s), 2019 pn 4-8 keV net drops 16.8 -> 2.1 (0.9 sigma).
+  Clean exposure: 2019 pn 5.3 ks (of 14), MOS ~15.8 ks; 2021 pn 6.7 ks, MOS ~11.4 ks.
+- Screened XSPEC (XSPEC_DATA=clean): PL C 905.5/1004; 1T 917.9/1003; 2T 877.6/999; 1T+PL 876.3/999.
+  1T -> 1T+PL Delta C = 41.6 (4 extra parameters), all from 2021: Gamma_2021 = 1.24 (0.59-1.69), or 2T kT2 > 5 keV
+  (pegged at 10). 2019 hard component unconstrained. kT ~0.8 (2019) / 1.0 (2021) keV, Z ~0.09-0.11, nH ~0.9e21.
+- 2021 hard fraction (4-8 / 0.3-2 keV net) ~5% both in the flare interval (0-3.2 ks) and after it. But the whole
+  2021 observation is an elevated state: its lowest block, 0.045 cts/s, is still ~5x the 2019 level of ~0.008.
+- KEY TEST: had the 2021 4-8 keV rate persisted, 2019 (ARF ratio 0.85-0.88) would contain ~53 net counts; 7 are observed
+  (~64 vs 18 total counts with background, Poisson p ~1e-12). The hard flux fell by >~5-7x, like the soft
+  flux (7.9x). The HARD EMISSION TRACKS CORONAL ACTIVITY, so hot (>5 keV) flare/active-state plasma is favoured over a
+  steady accretion component. Any steady hard component is below ~1/7 of the 2021 level.
+- CONCLUSION: consistent with a flaring active star (as STONKS said); no X-ray evidence for an accreting compact
+  object. Remaining caveat: a variable accretor cannot be strictly excluded, but nothing requires one.
+- Figures: figures/xmm_3397_lightcurve.png (unscreened, shows the 2019 proton flare), figures/xmm_3397_lightcurve_clean.png.
