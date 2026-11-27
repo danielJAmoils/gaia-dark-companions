@@ -21,8 +21,13 @@ and why, and the next steps.
     That error assumes the Gaia shape is exact. The constrained joint fit, which allows the DR3 parameter
     uncertainties, finds APOGEE and Gaia consistent (p = 0.69). Three epochs cannot settle K.
   - So the companion is a massive white dwarf or a neutron star near the boundary. The candidate remains OPEN.
-- Decisive next data: DR4 epoch RVs (2 Dec), or Kepler pulsation timing if the F3 star pulsates
-  (expected light-travel-time amplitude a1 sin i / c ~ 0.56 au / c ~ 280 s).
+- Pulsation-timing check (27 Nov): NOT POSSIBLE.
+  - No Kepler data: the star is in the KIC but was never a Kepler target. MAST has only TESS (12 sectors, 2019-2024,
+    in data/external/tess_kic10267850, 5.6 MB).
+  - No delta Scuti pulsations above ~0.3 ppt. The best signal, 5.70 c/d, has per-sector timing errors of 220-2100 s,
+    against an expected orbital delay of 226-280 s (the two K values differ by 54 s).
+  - Its amplitude is ~3x higher in QLP (wide aperture) than in SPOC (0.03-0.11 ppt), so it is probably a blended neighbour.
+- Decisive next data: DR4 epoch RVs (DR4 is expected to publish per-epoch RVs), or new RV follow-up.
 - Possible DR3-only feature: a0 sin i vs Gaia a1 sin i (C,H in AU) for AstroSpectroSB1; 21% of all ASB1 have
   ratio > 1.1. Needs errors before use. Not in the frozen scores.
 
