@@ -43,3 +43,20 @@ Literature search on 27 Nov 2026 (two searches; not exhaustive):
 - **Liu & Gu 2026** (arXiv:2602.05421) found 16 LAMOST stars with ≥ 20 epochs and long-term RV trends that have Gaia DR3 NSS orbits; the orbits were consistent.
 - **El-Badry et al. 2024 and 2026, and Simon et al. 2026** tested compact-object candidates with **new** follow-up RVs, not archival ones.
 - **Not found:** a systematic archival-RV test of the astrometric dark-companion candidates, the use of SDSS-V APOGEE epochs, or a dated pre-DR4 prediction. The method itself is not new; this application appears to be.
+
+## Amendment, 27 Nov 2026 (still before DR4): hot-star RVs
+
+**What was found.** After the predictions above were committed, a follow-up of 3369528356272086528 found 12 APOGEE RVs jumping by up to 71 km/s in one day.
+- No circular orbit with a period of 0.3–60 d fits better than pure noise: best rms 10.4 km/s, against a median of 11.0 km/s for noise.
+- The star is an A0-type star (Teff_GSP-Phot ≈ 9,800 K). In the H band such stars show mainly broad hydrogen lines, and pipeline RVs for them are unreliable, worse when the star rotates fast.
+- Across all verdicts, every "inconsistent" source is hot (Teff 6,100–10,200 K) and every "supported" source is a cool giant (4,700–5,100 K). That is a measurement selection effect, not astrophysics.
+
+**Change.** Sources with Teff_GSP-Phot > 7,000 K, or dereddened Bp−Rp < 0.45 where Teff is missing, have their predictions **withdrawn**: 1367630085126769408, 2069577481034003456, 3224857231923541504 and 3369528356272086528.
+- The original verdicts stay in `rv_archival_pre_dr4.csv` and are unchanged.
+- The amended file is `phase2/rv_archival_pre_dr4_amended.csv`, SHA-256 `0d3a6ed0b12f37fa412294d06a40a430f3f13d1daf1a3ed8a9f79f93c3c01fdd`.
+- After DR4 both versions will be reported. The 7,000 K threshold was chosen after seeing this pattern, so it is post hoc.
+
+**Remaining scorable predictions:**
+- Y = 1 for the 8 "supported" cool stars;
+- Y2 = 0 for 2129927539681151872 (6,119 K, caveat);
+- "companion not dark" for 2259381809648968320 (6,671 K, caveat).
