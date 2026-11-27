@@ -5,6 +5,32 @@ and why, and the next steps.
 
 ---
 
+## 2026-11-27: phase 2, archival-RV test of the candidates (`rv_archival.py`; post hoc)
+- Data:
+  - APOGEE: SDSS DR19 mwm_apogee_allvisit, which includes SDSS-V (DR17 alone was too thin);
+  - LAMOST: DR7 LRS stellar (V/156/dr7slrs) at the Harvard VizieR mirror.
+  - Raw pulls in data/interim/apogee_dr19_visits_candidates.csv, lamost_dr7_visits_candidates.csv and lamost_cache/.
+- PHYSICS NOTE (verified in Halbwachs+2023 App. B): an Orbital solution predicts the RV curve only up to its sign
+  (omega vs omega + pi). AstroSpectroSB1 fixes the sign via omega1 = atan2(C, H).
+- Method changes while building, each prompted by a test:
+  (1) Averaging Monte Carlo draws washed out the amplitude when the phase is uncertain, so each draw is now scored.
+  (2) Per-draw scoring wrongly penalised data MORE precise than DR3, and the injection test failed. Replaced by a
+      constrained joint fit with the DR3 orbit as prior.
+  (3) A labelled wrong orbit was "supported" by 2 epoch groups, so "supported" now needs >= 3 independent epochs.
+      Change (3) is POST HOC and disclosed.
+- Design choices (small): noise floors 0.5 km/s (APOGEE) and 5 km/s (LAMOST); p < 1e-3 for "inconsistent";
+  flat-RV sharpness criterion f_flat < 0.1.
+- Validation:
+  - BH2: K 24.9 vs 25.23 km/s and omega1 133.4 vs 130.9 deg. BH1: K 85 vs 66.7 (DR3 a0 high); omega ok mod 180.
+  - Labels: 6/6 "supported" are reliable; the one "inconsistent" reliable orbit is an SB2 (luminous companion, correct).
+  - No labelled wrong orbit caught, so the power to catch wrong orbits is NOT demonstrated.
+- Results, frozen candidates (139 in_primary): 8 supported, 6 inconsistent, 125 uninformative or too few RVs.
+  - Two inconsistent AstroSpectroSB1 orbits have anti-phased RVs, so the orbit is wrong.
+  - Three move 3-4x more than a dark companion allows (luminous companion or inner binary); DR4 astrometry cannot catch these.
+- Pre-DR4 per-object predictions: phase2/RV_ARCHIVAL_PRE_DR4.md and phase2/rv_archival_pre_dr4.csv (sha256 bb5515e5...06af).
+- Novelty: the method has a precedent (Bashi+2022 for SB1 orbits with LAMOST/GALAH); applying it to the astrometric
+  dark-companion candidates with SDSS-V epochs, as a pre-DR4 prediction, was not found in the literature.
+
 ## 2026-11-26 night: phase 2, eROSITA DR2 (eRASS:3) triage (`triage_erass3.py`; post hoc)
 - Data access without the 1.4 GB catalogue: the official eRODat JSON cone search (DR2_Main) and the multi-position
   upper-limit API. HEASARC has no eRASS:3; CDS was down; the Harvard VizieR mirror has J/A+A/712/A171 (used to check columns).

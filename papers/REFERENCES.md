@@ -290,3 +290,16 @@ arXiv:2404.16170 (https://arxiv.org/abs/2404.16170); DOI 10.1051/0004-6361/20244
 
 ## Prior study of XMM source 3397077345955454080 (checked 2026-11-26)
 - **Quintin et al. 2024, A&A 687, A250, "STONKS: Quasi-real time XMM-Newton transient detection system"** (arXiv:2405.13630; the only SIMBAD reference for TYC 1301-1536-1 = Gaia DR3 3397077345955454080 = 4XMM J053231.0+170504). Section 3.3.3, "a typical stellar flare": the source varies by a factor of ~6 between the two XMM observations (0820311001 in 2019, 0861170101 in 2021). The variation comes from a short flare (amplitude ~5, timescale ~2 ks) inside the 2021 observation (light curve in their Fig. 25). They give no spectral fit and do not mention Gaia astrometry or a dark companion. The observations targeted HR 1847 = HD 36408 (PIs Nazé and Kajava); our source is serendipitous, about 4' away. Papers on the target itself were not checked.
+
+
+### Bashi D. et al. 2022, MNRAS 517, 3888. "Gaia spectroscopic orbits validated with LAMOST and GALAH radial velocities"
+arXiv:2207.08832. [search summary, not the PDF] This paper compares single LAMOST DR6 and GALAH DR3 RVs with the velocities
+predicted by Gaia DR3 SB1 orbits. Only 3 LAMOST stars had enough RVs for independent orbits. It is the method precedent for rv_archival.py.
+
+### Liu & Gu 2026, arXiv:2602.05421 [search summary only]
+LAMOST LRS+MRS multi-epoch stars with >= 20 epochs and long-term RV trends. 16 have Gaia DR3 NSS orbits, all reported as
+consistent with LAMOST.
+
+### Ramos-Ceja M. E. et al. 2026, A&A 712, A171 (arXiv:2607.27772). eROSITA-DE DR2 (eRASS:3)
+[DR2 web pages read; arXiv abstract read] Cumulative eRASS:3 catalogue: 1,911,744 point sources in 0.2-2.3 keV, ~2x deeper
+than eRASS1, with an upper-limit server (Tubin-Arenas et al. 2024 method). Used by triage_erass3.py.
