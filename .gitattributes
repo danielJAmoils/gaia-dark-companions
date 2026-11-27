@@ -1,2 +1,3 @@
 docker/** text eol=lf
 predictions/** -text
+phase2/*.csv -text

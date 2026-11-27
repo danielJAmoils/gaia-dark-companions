@@ -5,6 +5,29 @@ and why, and the next steps.
 
 ---
 
+## 2026-11-27: giant-mass calibration against APOKASC-3 asteroseismology (Task 6; pre-DR4 note)
+- Truth: APOKASC-3 (Pinsonneault+2025, VizieR J/ApJS/276/69 table4; mass definition and Gold/Silver read in the PDF,
+  arXiv:2410.00102). 12,114 Gold+Silver giants with parallax S/N > 10; the table gives Gaia DR3 source_ids.
+- RESULT 1: the frozen main-sequence M1 overestimates giant masses by a median x1.67 (RGB) and x2.11 (red clump);
+  FLAME by x2.06 / x2.17 (x3 at log g < 2). BH2's 2x is typical. Neither method is usable for giants.
+- METHOD: calibrated M1 = median seismic mass of the 50 nearest APOKASC-3 stars in the near-IR CMD M_Ks vs (J-Ks)_0,
+  dereddened with RJCE (A_Ks = 0.918 (H - W2 - 0.05), E(J-Ks) = 1.5 A_Ks; Majewski+2011, Zasowski+2013, read in PDFs).
+  - First version used the Gaia CMD (G, Bp-Rp). User asked to extend coverage; diagnosis showed that 469/879 giant
+    candidates have NO GSP-Phot extinction, which put the reddened ones outside the calibration. Switched to IR (user
+    approved; Bayestar considered and not needed). POST HOC, disclosed.
+  - 2MASS/AllWISE: IDs from Gaia's best-neighbour tables (ARI), photometry from IRSA by cone + designation check.
+    A single ARI query with two LEFT OUTER JOINs hung for > 20 min; separate joins take ~1 s.
+  - Colour weight 5 by cross-validation; coverage = kNN distance <= 0.44 (99th pct of reference self-distance).
+- VALIDATION: CV scatter 0.087 dex, unbiased (1.009), 16-84% band covers 65%. BH2 1.18 (1.06-1.39) vs 1.07 +/- 0.19.
+  BH1 (dwarf) unchanged. RJCE A_Ks/A_G in the Kepler field 0.15 (law ~0.14). Optical and IR calibrations agree to 3%.
+- RESULT 2 (879 giant candidates): m2 >= 1.4 for 293 (133-465 over the M1 range); 254 of the 724 in coverage.
+  >= 2 Msun: 131 -> 21. >= 3 Msun: 3 -> 0 (they become 2.3-2.6). 129 outside coverage (mostly blue evolved F stars).
+- Bug caught by a test: 4 candidates with dm_ms = NaN were labelled dwarfs; now `no_dm_ms_unchanged`.
+- Committed as phase2/GIANT_MASS_PRE_DR4.md + giant_mass_pre_dr4.csv (sha256 793caa6d...2773752). Prereg not changed;
+  the note commits, as exploratory, to also reporting Y2 recomputed with m1_cal for giant_calibrated stars.
+- Small decision: .gitattributes now has `phase2/*.csv -text`, so quoted hashes survive a Windows checkout.
+- 82 tests pass. Frozen file untouched.
+
 ## 2026-11-27: giant masses with FLAME; 72 km/s star; hot-star RV amendment
 - FLAME (Gaia DR3 astrophysical_parameters): 803 of 1,344 candidates have mass_flame (data/interim/flame_candidates.parquet).
   - Giants: FLAME median 2.28 vs main-sequence 2.24 Msun, so FLAME does NOT lower the giant masses.

@@ -83,7 +83,12 @@ Read this first, then `PROGRESS.md` (newest entries at the top) and `PREREGISTRA
 
 ## 6. What to do next, in order
 
-### START HERE: Task 6, calibrate giant masses across many stars
+### DONE 27 Nov: Task 6, giant-mass calibration (see `phase2/GIANT_MASS_PRE_DR4.md` and PROGRESS.md)
+APOKASC-3 shows m1_ms is x1.7 (RGB) to x2.1 (RC) too high, and FLAME too. The IR-CMD kNN calibration (`giant_mass.py`) leaves
+293 of the 879 giant candidates at m2 >= 1.4 and 0 at >= 3. Open: a figure for the paper; whether to add the m1_cal Y2 variant
+to prereg Sect. 9 as 9.2 (it is currently only in the phase-2 note; ask the user).
+
+### (original plan, kept for reference) Task 6, calibrate giant masses across many stars
 
 - **Why:** both the main-sequence and FLAME masses overestimate the BH2 giant ~2×, but that is one star. If the bias holds broadly, most DR3 "≥ 1.4 Msun dark companions" around giants are artefacts. That is a useful, publishable methodological result for anyone using DR3 or DR4 mass functions, and it decides how to read the secondary test (prereg Sect. 9.1).
 - **Plan:**
@@ -99,7 +104,7 @@ Read this first, then `PROGRESS.md` (newest entries at the top) and `PREREGISTRA
   6. If it is finished before 2 Dec, commit it as a dated pre-DR4 note, because DR4 cannot check masses but readers will want to know it came first.
 - Ask the user before making a big methods choice, for example which mass catalogue is the "truth".
 
-### Then: Task 7, a wind-accretion model for the eROSITA limits
+### START HERE NOW: Task 7, a wind-accretion model for the eROSITA limits
 
 Predict L_X for a dormant compact object accreting the companion's wind: Bondi-Hoyle-Lyttleton with a radiatively inefficient flow, using wind mass-loss rates for dwarfs vs giants. Cite and verify the formulas from papers, and teach the physics to the user. Compare with the eRASS:3 limits in `data/interim/triage_erass3.csv`. Expect the limits to be too shallow except, perhaps, for black-hole-mass candidates around giants with strong winds. Turn "shallow" into a number. This is in the user's X-ray area, so explain carefully.
 

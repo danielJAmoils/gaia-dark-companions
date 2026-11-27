@@ -303,3 +303,18 @@ consistent with LAMOST.
 ### Ramos-Ceja M. E. et al. 2026, A&A 712, A171 (arXiv:2607.27772). eROSITA-DE DR2 (eRASS:3)
 [DR2 web pages read; arXiv abstract read] Cumulative eRASS:3 catalogue: 1,911,744 point sources in 0.2-2.3 keV, ~2x deeper
 than eRASS1, with an upper-limit server (Tubin-Arenas et al. 2024 method). Used by triage_erass3.py.
+
+## Giant-mass calibration (added 2026-11-27)
+
+### Pinsonneault M. H. et al. 2025, ApJS 276, 69. "APOKASC-3: The Third Joint Spectroscopic and Asteroseismic catalog for Evolved Stars in the Kepler Fields"
+arXiv:2410.00102 (v1 PDF read: pinsonneault2025_apokasc3.pdf). VizieR J/ApJS/276/69 (Harvard mirror; the CDS ReadMe could not be fetched, so the column notes come from the PDF).
+- [PDF Sect. 2.2] Gold sample: 5 or more valid measurements of both Δν and ν_max. Silver: both detected, larger uncertainties. Detections: ν_max only.
+- [PDF Sect. 3.3.1] "we choose to use the Garstec+Mosser corrected mass scale as our base case, and provide the alternative options in Table 5." So `Mass` in table 4 is the base-case scaling-relation mass.
+- [PDF Sect. 3.2] The ν_max zero point is set using Gaia radii (from L and Teff).
+- [PDF Sect. 3.3.1] Compared with Yu et al. 2018, median fractional mass offsets are +0.016 (RC), −0.023 (lower RGB) and +0.022 (upper RGB).
+
+### Majewski S. R., Zasowski G. & Nidever D. L. 2011, ApJ 739, 25. "Lifting the dusty veil with near- and mid-infrared photometry. I. ... the Rayleigh-Jeans Color Excess method"
+arXiv:1106.2542 (PDF read: majewski2011_rjce.pdf; the PDF says "Accepted to ApJ", the volume and page ApJ 739, 25 are from memory: **UNVERIFIED**). [PDF Eq. 1] A(Ks) = 0.918 (H − [4.5µ] − 0.08) for IRAC.
+
+### Zasowski G. et al. 2013, AJ 146, 81. "Target selection for the APOGEE survey"
+arXiv:1308.0351 (PDF read: zasowski2013_apogee_targeting.pdf). [PDF Eq. 1] A(Ks) = 0.918 (H − [4.5µ] − (H − [4.5µ])₀) and E(J − Ks) = 1.5 A(Ks) (the latter from Indebetouw et al. 2005, not read). (H − [4.5µ])₀ = 0.05 for WISE data. The journal reference (AJ 146, 81) is from memory: **UNVERIFIED**.
