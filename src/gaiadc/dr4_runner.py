@@ -138,8 +138,13 @@ def score(frozen: pd.DataFrame, neigh: pd.DataFrame, orbits_raw: pd.DataFrame,
                 yy = y[g.index]
                 if yy.nunique() == 2:
                     block["by_mass_bin"][b] = {s_: sc.auc_with_ci(yy, g[s_], n_boot=500)[0] for s_ in SCORES if s_ in g}
-            block["topN_confirmed_primary"] = sc.topn_confirmed_fraction(y[prim], fz.loc[prim, "score_primary"])
-            block["topN_confirmed_significance"] = sc.topn_confirmed_fraction(y[prim], fz.loc[prim, "score_significance"])
+            block["topN_confirmed"] = {s_: sc.topn_confirmed_fraction(y[prim], fz.loc[prim, s_])
+                                       for s_ in SCORES if s_ in fz}
+            # labelled subset, reported separately (scores there are out-of-fold)
+            labd = fz.subset.eq("labelled")
+            block["labelled_subset_auc"] = {s_: dict(zip(("auc", "ci95", "n"),
+                                                         sc.auc_with_ci(y[labd], fz.loc[labd, s_], n_boot=n_boot)))
+                                            for s_ in SCORES if s_ in fz}
             hyp = {}
             for h, (col, sign) in HYPOTHESES.items():
                 x = fz.loc[prim, col].to_numpy(float); yy = y[prim].to_numpy(float)
