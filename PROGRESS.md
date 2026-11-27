@@ -5,6 +5,19 @@ and why, and the next steps.
 
 ---
 
+## 2026-11-27: IMPORTANT, giants dominate the secondary-test candidates (found via the RV check)
+- 879 of the 1,344 in-analysis candidates (65%) have dm_ms < -2, i.e. they are giants. Their frozen M1, from the
+  main-sequence relation, has median 2.15 Msun, which is inflated.
+- With a realistic giant mass the companion masses fall:
+    M1 = 1.0: median m2 1.13 Msun; only 109 of 879 stay >= 1.4.
+    M1 = 1.5: median m2 1.39 Msun; 420 of 879 stay >= 1.4.
+- So most "dark companions >= 1.4 Msun" in the secondary test are probably ordinary companions of giants.
+  The prereg lists giant M1 overestimation as a limitation but not its scale.
+- The frozen file and the preregistered analysis cannot change. Options (user decision): a dated pre-DR4 note adding an
+  EXPLORATORY dm_ms-stratified secondary analysis; better giant masses (Gaia DR3 FLAME / APOGEE) for phase 2.
+- Related: 7 of the 8 RV-"supported" orbits are giants (APOGEE targets giants), so they are real orbits whose
+  dark-companion masses are inflated.
+
 ## 2026-11-27: phase 2, archival-RV test of the candidates (`rv_archival.py`; post hoc)
 - Data:
   - APOGEE: SDSS DR19 mwm_apogee_allvisit, which includes SDSS-V (DR17 alone was too thin);
