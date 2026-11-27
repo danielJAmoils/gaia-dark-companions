@@ -84,6 +84,29 @@ def _auc_pvalue(y, x, n_perm: int = 2000, seed: int = 0):
     return a, (np.sum(np.abs(null - 0.5) >= abs(a - 0.5)) + 1) / (n_perm + 1)
 
 
+def secondary(fz: pd.DataFrame, dr4: pd.DataFrame, y: pd.Series, prim: pd.Series, n_boot: int = 2000) -> dict:
+    """Preregistered secondary test (Sect. 4-5): on in-primary-analysis, non-vetoed sources with DR3
+    m2_dark >= 1.4, Y2 = dark companion survives. AUC of candidate_score (headline) and of every
+    frozen score (exploratory, Sect. 3b), plus precision in the top 50 by candidate_score."""
+    cand = prim & (fz.m2_dark >= sc.M2_DARK_MIN) & ~fz.veto_implausible.astype(bool)
+    m2_4 = sc.dr4_dark_mass(fz.loc[cand], dr4) if len(dr4) else pd.Series(np.nan, index=fz.index[cand])
+    y2 = sc.dark_companion_outcome(y[cand], m2_4)
+    out = {"candidate_source": str(fz.candidate_source.iloc[0]), "n_candidates": int(cand.sum()),
+           "n_Y2_1": int((y2 == 1).sum()), "n_Y2_0": int((y2 == 0).sum()),
+           "n_excluded": int(y2.isna().sum()), "auc": {}}
+    a, ci, n = sc.auc_with_ci(y2, fz.loc[cand, "candidate_score"], n_boot=n_boot)
+    out["auc_candidate_score"] = {"auc": a, "ci95": ci, "n": n}
+    for s_ in SCORES:
+        if s_ in fz:
+            a, ci, n = sc.auc_with_ci(y2, fz.loc[cand, s_], n_boot=n_boot)
+            out["auc"][s_] = {"auc": a, "ci95": ci, "n": n}
+    out["top50_precision_candidate_score"] = sc.topn_confirmed_fraction(y2, fz.loc[cand, "candidate_score"], ns=(50,))
+    out["top50_precision_significance"] = sc.topn_confirmed_fraction(y2, fz.loc[cand, "score_significance"], ns=(50,))
+    out["by_mass_bin_counts"] = {str(b): {"n": int(len(g)), "n_Y2_1": int((y2[g.index] == 1).sum())}
+                                 for b, g in fz[cand].groupby("mass_bin")}
+    return out
+
+
 def score(frozen: pd.DataFrame, neigh: pd.DataFrame, orbits_raw: pd.DataFrame,
           n_boot: int = 2000) -> dict:
     """All preregistered analyses. Returns a JSON-serialisable dict."""
@@ -132,6 +155,7 @@ def score(frozen: pd.DataFrame, neigh: pd.DataFrame, orbits_raw: pd.DataFrame,
             # named subsets reported individually
             sub = fz[fz.subset.isin(["unresolved", "labelled"])].copy(); sub["Y"] = y.reindex(sub.index)
             block["named_subsets"] = sub[["subset", "score_primary", "candidate_score", "Y"]].reset_index().to_dict("records")
+            block["secondary_Y2"] = secondary(fz, dr4, y, prim, n_boot=n_boot)
         res["analyses"][vname] = block
     return res
 
@@ -169,6 +193,10 @@ def rehearse(seed: int = 0) -> None:
     print(f"[identity] matched {r_ident['n_matched']}/{r_ident['n_frozen']}, DR4 orbits {r_ident['n_dr4_orbits_matched']}, "
           f"Y1={blk['n_Y1']} Y0={blk['n_Y0']}  ({time.time()-t0:.0f}s)")
     assert blk["n_Y0"] == 0, "identity rehearsal must confirm every orbit"
+    s2 = blk["secondary_Y2"]
+    print(f"[identity] secondary: {s2['n_candidates']} candidates, Y2=1 {s2['n_Y2_1']}, Y2=0 {s2['n_Y2_0']}, "
+          f"excluded {s2['n_excluded']}")
+    assert s2["n_Y2_0"] == 0 and s2["n_excluded"] == 0, "identity rehearsal must keep every dark companion"
     # corrupted: scale period by x1.5 for 30% ("wrong"), drop 10% ("no DR4 orbit")
     bad = rng.random(len(orb)) < 0.30; gone = rng.random(len(orb)) < 0.10
     orb2 = orb.copy(); orb2.loc[bad, "period"] *= 1.5; orb2 = orb2[~gone]

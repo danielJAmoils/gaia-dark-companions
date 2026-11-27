@@ -106,3 +106,57 @@ def test_metrics_return_nan_for_single_class():
     y = np.ones(10)
     assert np.isnan(sc.auc_with_ci(y, np.arange(10), n_boot=10)[0])
     assert np.isnan(sc.paired_auc_difference(y, np.arange(10), np.arange(10)[::-1], n_boot=10)[0])
+
+
+# --- Secondary outcome Y2 (dark companion survives) -------------------------
+def test_dark_companion_outcome_logic():
+    idx = pd.Index([1, 2, 3, 4, 5], name="source_id")
+    y = pd.Series([1.0, 1.0, 0.0, np.nan, 1.0], index=idx)
+    m2 = pd.Series([2.0, 1.0, 5.0, 5.0, np.nan], index=idx)
+    y2 = sc.dark_companion_outcome(y, m2)
+    assert y2.tolist()[:3] == [1.0, 0.0, 0.0]
+    assert np.isnan(y2[4]) and np.isnan(y2[5])   # no DR4 counterpart; undefined DR4 mass
+
+
+def _derived():
+    from gaiadc.paths import INTERIM_DIR
+    p = INTERIM_DIR / "derived.parquet"
+    if not p.exists():
+        pytest.skip("derived.parquet not built")
+    return pd.read_parquet(p)
+
+
+def test_dr4_dark_mass_identity_reproduces_dr3_masses():
+    """If DR4 repeats the DR3 orbit and parallax, the DR4-implied M2 must equal the DR3 m2_dark
+    (same units, same primary-mass method). Checked on BH1, BH2 and 2000 random orbits."""
+    from gaiadc.known_systems import KNOWN
+    d = _derived().set_index("source_id")
+    ids = [v["source_id"] for v in KNOWN.values()]
+    ids += list(d[d.m2_dark.notna()].sample(2000, random_state=0).index)
+    d = d.loc[ids]
+    dr3 = d[["phot_g_mean_mag", "a_g_used"]]
+    dr4 = pd.DataFrame({"period": d.period, "a0": d.a0_mas, "a0_error": d.a0_mas / d.significance,
+                        "parallax": d.parallax}, index=d.index)
+    m2 = sc.dr4_dark_mass(dr3, dr4)
+    np.testing.assert_allclose(m2.to_numpy(), d.m2_dark.to_numpy(), rtol=1e-6)
+    for name, v in KNOWN.items():
+        assert m2[v["source_id"]] > 1.4, name
+
+
+def test_dr4_dark_mass_scales_with_a0_and_parallax():
+    """Units/physics: f_M ∝ (a0/plx)^3. Doubling a0 at fixed parallax raises M2;
+    a negative parallax gives NaN, not a number."""
+    d = _derived().set_index("source_id")
+    d = d[d.m2_dark.between(0.5, 5)].head(200)
+    dr3 = d[["phot_g_mean_mag", "a_g_used"]]
+    base = pd.DataFrame({"period": d.period, "a0": d.a0_mas, "a0_error": 1.0, "parallax": d.parallax}, index=d.index)
+    big = base.assign(a0=2 * base.a0)
+    m_base, m_big = sc.dr4_dark_mass(dr3, base), sc.dr4_dark_mass(dr3, big)
+    assert (m_big > m_base).all()
+    # f_M check: with M1 fixed, M2^3/(M1+M2)^2 must rise by exactly 8x
+    from gaiadc.primary_mass import absolute_g, load_main_sequence, mass_from_mg
+    m1 = mass_from_mg(absolute_g(d.phot_g_mean_mag, d.parallax, d.a_g_used.fillna(0)), load_main_sequence())
+    fm = lambda m2: m2**3 / (m1 + m2) ** 2
+    np.testing.assert_allclose(fm(m_big.to_numpy()) / fm(m_base.to_numpy()), 8.0, rtol=1e-6)
+    neg = sc.dr4_dark_mass(dr3, base.assign(parallax=-1.0))
+    assert neg.isna().all()

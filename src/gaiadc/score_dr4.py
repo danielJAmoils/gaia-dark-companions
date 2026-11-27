@@ -119,6 +119,39 @@ def orbit_outcome(dr3: pd.DataFrame, dr4: pd.DataFrame | None, matched: pd.Serie
     return y
 
 
+def dr4_dark_mass(dr3: pd.DataFrame, dr4: pd.DataFrame, ms: pd.DataFrame | None = None) -> pd.Series:
+    """Dark-companion mass implied by the DR4 orbit, with the frozen primary-mass method.
+
+    dr3: frozen columns phot_g_mean_mag and a_g_used (DR3 photometry and extinction), index = DR3 source_id.
+    dr4: DR4 orbits renamed to our names (period, a0 or Thiele-Innes, parallax), index = DR3 source_id.
+    M1 = Mamajek main-sequence mass at M_G = G + 5 log10(plx_DR4) - 10 - A_G (no extrapolation);
+    f_M = (a0_DR4 / plx_DR4)^3 / P_DR4^2; M2 solves M2^3 / (M1 + M2)^2 = f_M.
+    Returns NaN where M1 or the parallax is undefined."""
+    from gaiadc.physics import astrometric_mass_function, companion_mass_dark
+    from gaiadc.primary_mass import absolute_g, load_main_sequence, mass_from_mg
+    ms = load_main_sequence() if ms is None else ms
+    j = dr3[["phot_g_mean_mag", "a_g_used"]].join(dr4, how="inner")
+    a4, _ = _dr4_a0(j)
+    plx = j["parallax"].to_numpy(float)
+    m1 = mass_from_mg(absolute_g(j.phot_g_mean_mag.to_numpy(float), plx, j.a_g_used.fillna(0).to_numpy(float)), ms)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        fm = np.where(plx > 0, astrometric_mass_function(np.asarray(a4, float), plx, j.period.to_numpy(float)), np.nan)
+    return pd.Series(companion_mass_dark(fm, m1), index=j.index).reindex(dr3.index)
+
+
+def dark_companion_outcome(y: pd.Series, m2_dr4: pd.Series) -> pd.Series:
+    """Secondary outcome Y2 (defined only for the DR3 m2_dark >= 1.4 candidates passed in):
+    Y2 = 1 if Y = 1 and the DR4 orbit implies m2_dark >= 1.4 Msun;
+    Y2 = 0 if Y = 0, or Y = 1 with a DR4-implied m2_dark < 1.4;
+    NaN if Y is NaN (no DR4 counterpart) or Y = 1 but the DR4 mass is undefined."""
+    m2 = m2_dr4.reindex(y.index)
+    y2 = pd.Series(np.nan, index=y.index)
+    y2[y == 0] = 0.0
+    ok = (y == 1) & m2.notna()
+    y2[ok] = (m2[ok] >= M2_DARK_MIN).astype(float)
+    return y2
+
+
 def auc_with_ci(y, score, n_boot: int = 2000, seed: int = 0):
     y = np.asarray(y, float); s = np.asarray(score, float)
     ok = np.isfinite(y) & np.isfinite(s)

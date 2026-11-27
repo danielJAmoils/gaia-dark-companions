@@ -103,7 +103,8 @@ def build_frozen(d: pd.DataFrame, F: pd.DataFrame, labels_v2: pd.DataFrame,
 
     out = pd.DataFrame({"source_id": d.source_id.values})
     for c in ["nss_solution_type", "period", "period_error", "a0_mas", "significance",
-              "goodness_of_fit", "f_m", "m1_ms", "m2_dark"]:
+              "goodness_of_fit", "f_m", "m1_ms", "m2_dark",
+              "phot_g_mean_mag", "a_g_used"]:   # DR3 photometry + extinction: needed for the DR4 M2 (Y2)
         out[c] = d[c].values
     out["mass_bin"] = pd.cut(d.m2_dark, M.MASS_BINS, labels=M.MASS_BIN_NAMES).astype(str).values
     out["veto_implausible"] = veto

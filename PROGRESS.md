@@ -701,6 +701,22 @@ and why, and the next steps.
   object. Remaining caveat: a variable accretor cannot be strictly excluded, but nothing requires one.
 - Figures: figures/xmm_3397_lightcurve.png (unscreened, shows the 2019 proton flare), figures/xmm_3397_lightcurve_clean.png.
 
+### Pre-freeze prereg fixes (2026-11-26 evening; user: "yes do all of these")
+- PREREGISTRATION.md:
+  - added the `score_logistic_posthoc` row (exploratory, post hoc);
+  - candidate ranking = `score_gbt_tail`, with new Sect. 3b disclosing that it was chosen after dry runs, and why;
+  - limitations updated (label counts; almost no power above 3 Msun);
+  - fixed the logistic imputation wording (mean, the sklearn default).
+- FOUND AND FIXED A GAP: the secondary test (Y2) was defined in the prereg but NOT implemented in the runner.
+  - Added `score_dr4.dr4_dark_mass` / `dark_companion_outcome` and `dr4_runner.secondary`.
+  - The frozen file now also carries the DR3 `phot_g_mean_mag` and `a_g_used`, needed for the DR4 M1.
+  - Y2 rules are spelled out in the prereg Sect. 4.
+  - Tests: identity reproduces the DR3 m2_dark (BH1, BH2, 2000 random) to 1e-6; f_M rises 8x when a0 doubles; parallax <= 0 gives NaN.
+  - Rehearsal: 1344 candidates, all Y2 = 1 under identity.
+  - 61 tests pass.
+- Dry run: the freeze is deterministic (two builds give the same hash). Primary vs significance Spearman 0.93 on the
+  candidates; tail vs significance 0.61.
+
 ### Status of the X-ray candidates + new data found (2026-11-26, evening)
 - Object status (18 X-ray-detected; xray_combined.csv + triage_tess_compare.csv):
   - Explained:

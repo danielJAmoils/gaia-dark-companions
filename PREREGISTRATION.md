@@ -35,11 +35,12 @@ Halbwachs et al. (2023) anticipate this test. False orbits produced by the scann
 | `score_primary` | **PRIMARY** | Gradient-boosted trees (scikit-learn `HistGradientBoostingClassifier`, depth 2, 150 iterations, learning rate 0.05, min leaf 5, L2 1.0, seed 0) on 22 quality, photometric and RV-consistency features (`gaiadc.model.RELIABILITY_FEATURES` minus the v2 features). **No companion-mass information**: f_M, M2, AMRF, M1 and a0 are excluded (Sect. 6). **Trained on labels_v2 (276 non-vetoed labels)**, per the rule in Sect. 3a. For labelled sources the value is out-of-fold. |
 | `score_gbt_tail` | secondary | Same model trained on labels_v1 only (the tail; the former primary) |
 | `score_gbt_v2feat` | secondary | Same model plus five failure-mode features, trained on labels_v2 |
+| `score_logistic_posthoc` | **exploratory (post hoc)** | Standardised logistic regression (scikit-learn, C = 1, mean imputation) on 3 features: log10 `significance`, `gof_resid`, `log_aen_over_a0`. Trained on labels_v2; out-of-fold for labelled sources. **Chosen after seeing the labels_v2 CV results** (CV AUC 0.963 ± 0.024, vs 0.950 for significance alone), so it is reported as exploratory and excluded from the primary comparisons and the Holm-corrected set. |
 | `score_significance` | benchmark | DR3 `significance` (a0 / sigma_a0) |
 | `score_simon_cut` | benchmark | 1 if significance >= 10 and goodness_of_fit <= 4 (Simon et al. 2026) |
 | `veto_implausible` | rule | f_M > 50 Msun. M2 >= f_M for any dark companion, and the most massive known Galactic stellar black hole is Gaia BH3 (32.70 ± 0.82 Msun; Panuzzo et al. 2024). Vetoed sources have `score_primary` = 0. |
 | `hyp_*` | hypotheses | Failure-mode features (Sect. 5) |
-| `candidate_score`, `candidate_rank`, `candidate_rank_in_bin` | secondary test | `<PENDING USER DECISION: score_primary or score_gbt_tail>` for non-vetoed sources with DR3 m2_dark >= 1.4 Msun, ranked overall and within mass bins (<1.4, 1.4-2, 2-3, >=3 Msun) |
+| `candidate_score`, `candidate_rank`, `candidate_rank_in_bin` | secondary test | `score_gbt_tail` (column `candidate_source` records this) for non-vetoed sources with DR3 m2_dark >= 1.4 Msun, ranked overall and within mass bins (<1.4, 1.4-2, 2-3, >=3 Msun). **Choice disclosed as post hoc**, see Sect. 3b |
 | `subset` | named sets | `labelled` (71) and `unresolved` (24, Sect. 8) |
 | `in_primary_analysis` | | False for every source in `labels_v1.csv` or `labels_v2.csv`, since the models were trained on them |
 
@@ -69,7 +70,12 @@ Halbwachs et al. (2023) anticipate this test. False orbits produced by the scann
 
 **DR4 schema:** column names follow the draft DR4 data model (June 2026): `solution_type`, `gof`, `semi_major_axis(_error)`, `a/b/f/g_thiele_innes`, `period(_error)`, `significance`. If the final release differs, only `score_dr4.DR4_COLUMNS` and the table names in `dr4_runner.py` change, and the change will be reported. The full pipeline was rehearsed with DR3 posing as DR4: identical orbits gave 0 failures; corrupting 30% of periods and deleting 10% of orbits gave 35.4% not confirmed (≈37% expected).
 
-**Secondary outcome Y2 (dark companion survives),** on sources with DR3 m2_dark >= 1.4 Msun: Y2 = 1 if Y = 1 **and** the DR4 orbit implies m2_dark >= 1.4 Msun. The implied mass uses the same frozen primary-mass method (Mamajek main sequence, DR4 orbital parallax).
+**Secondary outcome Y2 (dark companion survives),** on `in_primary_analysis` sources that are not vetoed and have DR3 m2_dark >= 1.4 Msun (1,344 sources):
+- **Y2 = 1** if Y = 1 **and** the DR4 orbit implies m2_dark >= 1.4 Msun.
+- **Y2 = 0** if Y = 0, or if Y = 1 but the DR4-implied m2_dark is < 1.4 Msun.
+- **Excluded** if Y is excluded, or if Y = 1 but the DR4 mass is undefined (parallax ≤ 0, or M_G outside the main-sequence table).
+
+The implied mass uses the same frozen primary-mass method. M1 is the Mamajek main-sequence mass at M_G = G + 5 log10(ϖ_DR4) − 10 − A_G, where G and A_G are the frozen DR3 values (`phot_g_mean_mag`, `a_g_used`) and ϖ_DR4 is the DR4 orbital-solution parallax. Then f_M = (a0,4/ϖ_DR4)³ / P4², and M2 solves M2³/(M1+M2)² = f_M. Code: `score_dr4.dr4_dark_mass` and `dark_companion_outcome`, tested on DR3-as-DR4: identical orbits reproduce the DR3 m2_dark of BH1, BH2 and 2,000 random sources to 1e-6, and all 1,344 candidates give Y2 = 1.
 
 **Sensitivity analyses:**
 - consistency at 2σ and 5σ;
@@ -103,7 +109,7 @@ All analyses use `in_primary_analysis == True` unless stated otherwise. The code
 | H8 | `hyp_plx_consistency` | Orbital vs single-star parallax | exploratory, two-sided |
 | H9 | `hyp_dist_1yr_dex` | Coupling with the 1-yr parallax motion | lower → less often confirmed |
 
-**Secondary test:** AUC of `candidate_score` for Y2, and precision among the top 50 by `candidate_rank`.
+**Secondary test:** AUC of `candidate_score` for Y2 (95% bootstrap CI), and the Y2 = 1 fraction among the top 50 of the 1,344 candidates by `candidate_score` (equivalently, by `candidate_rank` with labelled sources removed). Code: `dr4_runner.secondary`.
 
 **Exploratory columns** (frozen, but not in the hypothesis set and not corrected for multiplicity):
 - `expl_dr2_dchi2`: the DR2–DR3 proper-motion check. Uncalibrated, with a provisional 0.1 mas/yr floor. Not independent of DR3 (Sect. 5).
@@ -116,6 +122,16 @@ We are adding labels from independent spectroscopic orbit catalogues (SBX/SB9, a
 
 **Rule:** if `labels_v2` contains **≥ 200 labelled DR3 orbits**, the PRIMARY model is the same GBT architecture and feature set (no mass features), retrained on `labels_v2`, with no further tuning. Otherwise the primary model remains v1, as above. In either case the other model is frozen as a secondary score. The choice depends only on the label count, which is fixed before cross-validation results are seen.
 
+### 3b. Choice of the candidate-ranking score (decided 26 Nov 2026, AFTER dry runs; disclosed)
+
+Sect. 3a fixes the primary *reliability* model. It does not say which score ranks the dark-companion candidates for the secondary test. That choice was made later, after in-memory dry runs of the freeze had been inspected, so it is **post hoc**. We chose `score_gbt_tail`, for these reasons:
+
+- **Domain.** The secondary test covers the 1,344 unlabelled, non-vetoed sources with m2_dark ≥ 1.4 Msun: 1,204 at 1.4–2 Msun, 137 at 2–3 Msun and only 3 at ≥ 3 Msun. It is therefore effectively a test of the neutron-star / massive-white-dwarf regime, which is the regime the tail model (labels_v1) was trained on. Gaia BH1 and BH2 are labelled, so they are outside `in_primary_analysis` and their ranks are not evidence.
+- **Distinct information.** On these candidates `score_primary` is close to a monotone transform of `significance`: Spearman ρ = 0.93, and they share 21 of their top 50. `score_gbt_tail` is not (ρ = 0.61 with significance; 14 of its top 50 shared with primary). Ranking by primary would largely re-test the significance benchmark.
+- **Evidence is weak either way.** OOF AUC on the tail is 0.905 (tail model) vs 0.867 (primary), with n = 69. On independent SBX labels, which are mostly bright, bulk-catalogue stars, the tail model is worse (0.81 vs 0.97).
+
+Because every score is frozen, the secondary-test metrics will **also** be reported for `score_primary`, `score_significance` and `score_logistic_posthoc`. The comparison between them is labelled exploratory.
+
 ## 6. Design decisions and why
 
 - **No mass in the reliability model.** All labels come from the extreme-M2 tail, where larger M2 means more often spurious. Adding mass features did not change CV AUC (0.895 vs 0.901). It did lower the out-of-fold P(reliable) of Gaia BH1 from 0.69 to 0.35 and of BH2 from 0.84 to 0.59. Mass enters only through the explicit veto and the mass bins.
@@ -125,7 +141,8 @@ We are adding labels from independent spectroscopic orbit catalogues (SBX/SB9, a
 
 - DR4 includes DR3's 34 months, so DR4 is not fully independent of DR3. Persistent systematics (for example a stable blend) could "confirm" a spurious orbit.
 - "Not confirmed" mixes genuinely spurious solutions with real binaries whose DR3 parameters were wrong. Simon et al. find about 75% of refuted candidates are real binaries.
-- The labels are few (69) and selected from the extreme tail, so scores for the bulk of the catalogue are extrapolations. Measuring how well they extrapolate is part of the purpose of this test.
+- The labels are few: 69 non-vetoed in labels_v1, all from the extreme tail, and 276 in labels_v2. The SBX labels are mostly bright (median G = 8.3). Most of the catalogue (G ~ 12–17, low M2) is therefore covered only by extrapolation. Measuring how well the scores extrapolate is part of the purpose of this test.
+- The secondary test has almost no power above 3 Msun (3 unlabelled candidates; Sect. 3b). Black-hole-mass conclusions will be limited to the individual named sources.
 
 - Primary masses come from the main-sequence relation and are not extrapolated beyond M_G = 0.5–16.4. About 5,400 sources, mostly giants, therefore have no `m2_dark` and cannot enter the candidate list or the secondary test, although their reliability scores are frozen. For giants that fall inside the table range, M1, and hence M2, is overestimated; `hyp_*` and `dm_ms` flag these.
 
