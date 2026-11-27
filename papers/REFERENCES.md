@@ -338,3 +338,15 @@ arXiv:1308.0351 (PDF read: zasowski2013_apogee_targeting.pdf). [PDF Eq. 1] A(Ks)
   RGB mass-loss 1e-9 to 1e-8 Msun/yr (luminous RGB). Yasuda 2019 and El Mellah 2020 were NOT read. Journal reference not checked.
 
 ### Suzuki T. K. 2007 (arXiv:0801.0050; IAU Symp. 247 proceedings) — downloaded, skimmed, not used.
+
+## a0-vs-a1 check (added 2026-11-27)
+- **Gaia DR4 pre-release draft data model** (data/external/dr4_datamodel, PDF): bit_index has N+1 bits, MSB always 1, the
+  other N flag fitted parameters in a fixed per-solution_type order; corr_vec indexes follow. DR4 AstroSpectroSB1 uses
+  Campbell elements (semi_major_axis, arg_periastron, pos_ascending_node, inclination, semi_amplitude_primary), not Thiele-Innes.
+- **Holl et al. 2023** [PDF, table note]: corr_vec = "vector form of the upper triangle of the correlation matrix
+  (column-major ordered)".
+- **Arenou et al. 2023** [PDF]: RX Cam, a1 - a0 = 0.04 +/- 0.12 au used to exclude companion flux; AstroSpectroSB1 kept only if
+  S/N of sqrt(C^2+H^2) and of a1 exceed 5.
+- **Lindegren et al. 2021** [PDF]: "The global parallax zero point of EDR3 is about -17 uas".
+- **Yamaguchi N., El-Badry K. et al. 2024, PASP 136, 084202** (arXiv:2405.06020) [abs]: 31 WD+MS AstroSpectroSB1 with new RVs;
+  joint fits constrain the flux ratio S <~ 0.02. Per-object prior art for using the astrometry/RV comparison.

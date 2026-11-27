@@ -5,6 +5,24 @@ and why, and the next steps.
 
 ---
 
+## 2026-11-27 (evening): Task 8, AstroSpectroSB1 a0-vs-a1 check (phase2/A0A1_CHECK_PRE_DR4.md)
+- r = a0 sin i / (sqrt(C^2+H^2) plx); dark companion r = 1, luminous r < 1, r > 1 needs a light hot companion.
+- corr_vec decoded: column-major upper triangle over the fitted parameters; bit_index = N fitted bits + leading 1
+  (DR4 draft data model PDF). DR3 order inferred by analogy, then VERIFIED: for Orbital, sigma(a0) through corr_vec
+  reproduces the published significance exactly (median 1.0000, 16-84% 1.000-1.000); wrong orders ~0.45.
+  AstroSpectroSB1 gives 0.90 (unexplained 10%); C,H positions supported by the S/N > 5 cut (7% vs 18% below), not proven.
+- Parallax zero point: our fit of r vs parallax gives -0.0175 mas, matching Lindegren+2021 "about -17 uas" (PDF).
+  Applied as default; no-ZP results kept.
+- Data: corr_vec for all 33,467 AstroSpectroSB1 + 3,000 Orbital (data/raw/nss_corr_vec_asb1_plus_orbital_sample.parquet).
+- RESULTS: the handoff's "21% have ratio > 1.1" was mostly noise: 1.9% have r > 1 at z > 3. r > 1 does NOT predict
+  wrong orbits (AUC 0.56, CI 0.34-0.78, 9 wrong). r < 1 DOES flag luminous companions (AUC 0.78, CI 0.59-0.95, n = 24;
+  all 5 dark incl. BH2 at |z| < 2.2). Hypothesis "impostor flag" not supported; "luminous-companion flag" supported (small n).
+- Candidates: 52 of 399 AstroSpectroSB1 flagged luminous (40 robust to ZP); these have high candidate_score (0.72 median).
+  Among the 6 giants with m2_cal >= 2: 467187751983814272 flagged luminous. KIC 10267850: r = 0.99, consistent.
+- Prior art: Arenou+2023 (RX Cam, a1 - a0), Yamaguchi+2024 (flux ratios from joint fits). Population DR3-only flag not found.
+- Bug fixed: the first full run crashed silently on rows with NaN parameters (exit code hidden by a pipe); ratio_mc now
+  returns NaN for them.
+
 ## 2026-11-27 (later): prereg 9.2, giant-mass figure, wind-accretion model (Task 7)
 - PREREG 9.2 (before DR4): exploratory Y2_cal for the 724 `giant_calibrated` candidates, M1 fixed at m1_cal from
   phase2/giant_mass_pre_dr4.csv (hash checked at run time), plus m1_cal_lo/hi sensitivity.
