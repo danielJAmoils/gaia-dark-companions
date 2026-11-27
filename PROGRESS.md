@@ -5,6 +5,23 @@ and why, and the next steps.
 
 ---
 
+## 2026-11-27: follow-up of 2127900555635640832 (= KIC 10267850, F3V, SIMBAD SB*)
+- The only RV-"supported" frozen candidate that is not a giant (dm_ms -0.88).
+  - Gaia GSP-Spec: Teff 7019 K, logg 4.18, [M/H] -0.16, so a slightly evolved F star with M1 ~1.5-1.6 (frozen 1.78).
+  - AstroSpectroSB1: P 303.4 d, e 0.15, significance 41. APOGEE single-lined (n_components = 1); 3 APOGEE visits + 1 LAMOST.
+- Literature: SIMBAD lists only survey catalogues and the Gaia DR3 multiplicity paper. It is not in El-Badry 2024/2026,
+  Shahaf 2023/2024 or Simon 2026 (local PDFs searched), and a web search for "KIC 10267850" found nothing.
+- RESULT: the companion is ~1.0-1.1 Msun, NOT >= 1.4.
+  - APOGEE K = 16.4 +/- 0.4 km/s (Gaia shape fixed) gives f(M)_RV = 0.135 Msun.
+  - With i = 65.1 deg: M2 = 1.02-1.13 for M1 = 1.4-1.7.
+  - The astrometric a0 sin i (0.657 mas) exceeds the star's own a1 sin i from velocities (APOGEE 0.538; Gaia C,H 0.560 mas).
+    For a two-body system a0 <= a1, so the photocentre orbit is overestimated (~6 sigma) or contaminated by extra motion.
+  - The companion is a massive white dwarf or a ~1 Msun star hidden next to a ~10 Lsun F star; not a neutron star.
+- Possible next check: Kepler pulsation timing. An F3 star may be a delta Scuti / gamma Dor pulsator; the expected
+  light-travel-time amplitude is a1 sin i / c ~ 0.45 au / c ~ 225 s, which would independently decide between a0 and a1.
+- Lesson: for AstroSpectroSB1 candidates, Gaia's own C, H already give a1 sin i. Comparing it with a0 sin i (a0 <= a1 is
+  required) is a free DR3-only consistency check. Not in the frozen scores; candidate exploratory feature.
+
 ## 2026-11-27: IMPORTANT, giants dominate the secondary-test candidates (found via the RV check)
 - 879 of the 1,344 in-analysis candidates (65%) have dm_ms < -2, i.e. they are giants. Their frozen M1, from the
   main-sequence relation, has median 2.15 Msun, which is inflated.
