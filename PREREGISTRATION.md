@@ -1,8 +1,8 @@
 # Preregistration: predicting which Gaia DR3 astrometric orbits Gaia DR4 will confirm
 
 **Author:** Daniel Amoils (Princeton University)
-**Status:** DRAFT. Becomes binding at the freeze commit, which must precede the Gaia DR4 release (2 December 2026).
-**Frozen predictions:** `predictions/dr3_frozen.csv`, SHA-256 `<filled in at freeze>`, git commit `<filled in at freeze>`.
+**Status:** FROZEN on 26 November 2026, before the Gaia DR4 release (2 December 2026). Any later change to this plan is listed in Sect. 9.
+**Frozen predictions:** `predictions/dr3_frozen.csv`, SHA-256 `ec3c5d32ebe9400db8c958900d41bc65b13e8beaa0bba9bdf2312221d13ac26d`, added in the freeze commit (the first commit containing that file; `git log --diff-filter=A -- predictions/dr3_frozen.csv`).
 
 ---
 
@@ -45,7 +45,7 @@ Halbwachs et al. (2023) anticipate this test: "The periods of the false orbits s
 | `expl_*` | exploratory | Sect. 5 |
 | `phot_g_mean_mag`, `a_g_used` | inputs | DR3 G and the extinction used, needed for the DR4 companion mass (Sect. 4) |
 | `candidate_score`, `candidate_rank`, `candidate_rank_in_bin` | secondary test | `score_gbt_tail` (recorded in column `candidate_source`) for non-vetoed sources with DR3 m2_dark ≥ 1.4 Msun, ranked overall and within the mass bins 1.4–2, 2–3 and ≥ 3 Msun. This choice was made post hoc (Sect. 3b). |
-| `subset` | named sets | `labelled` (282 sources with an orbit or dark-companion label in labels_v2) and `unresolved` (24, Sect. 8) |
+| `subset` | named sets | `labelled` (281 sources with an orbit or dark-companion label in labels_v2; one further labelled source is also in the unresolved list and is assigned `unresolved`) and `unresolved` (24, Sect. 8) |
 | `in_primary_analysis` | | False for all 307 sources listed in either label file: the models were trained on them, and the unresolved ones are reported individually instead (Sect. 8) |
 
 **Pre-freeze validation** (AUCs; 5-fold × 50 repeats unless stated):
