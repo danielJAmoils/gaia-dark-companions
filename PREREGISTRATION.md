@@ -169,3 +169,14 @@ They are the rows with `subset == "unresolved"` in `dr3_frozen.csv`, and their r
 ## 9. Deviations
 
 Any deviation from this plan, such as a DR4 schema change or a matching problem, will be reported explicitly alongside the preregistered analysis. Analyses not listed here will be labelled exploratory.
+
+### 9.1 Added 27 Nov 2026, after the freeze and BEFORE the DR4 release: giant stratification (exploratory)
+
+**Why.** While checking the candidates against archival RVs (phase 2), we found that 879 of the 1,344 secondary-test candidates (65%) have `dm_ms` < −2: they lie more than 2 mag above the main sequence and are giants or subgiants. For these, the frozen main-sequence M1 (median 2.15 Msun) is inflated. With M1 = 1.0 Msun, only 109 of the 879 would keep m2_dark ≥ 1.4 Msun. Sect. 7 lists this bias, but not its scale.
+
+**What is added.** Nothing in the preregistered analysis changes, and `dr3_frozen.csv` is untouched. In addition, and labelled exploratory, we will report:
+- the secondary-test metrics (AUC of `candidate_score` for Y2, and the top-50 Y2 fraction), separately for `dm_ms` < −2 and `dm_ms` ≥ −2. `dm_ms` is the DR3-only quantity computed by `gaiadc.primary_mass` (in `data/interim/derived.parquet`);
+- the primary metrics (AUC for Y) in the same two strata;
+- optionally, Y2 recomputed with Gaia DR3 FLAME masses where available, clearly labelled as a different M1 method.
+
+This note was written after the phase-2 RV results were seen, but before any DR4 data existed.
