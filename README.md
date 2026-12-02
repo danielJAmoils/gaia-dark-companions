@@ -1,45 +1,96 @@
 # gaia-dark-companions
 
-A preregistered, out-of-sample test of how well DR3-only vetting predicts
-which Gaia astrometric orbits Gaia DR4 will confirm, plus a ranked list of
-dark-companion candidates.
+A preregistered test of how well Gaia DR3 data alone can predict which DR3
+astrometric binary orbits are confirmed by Gaia DR4.
 
-**Idea.** Gaia DR3 published 168,065 astrometric binary orbits
-(`nss_solution_type` in `Orbital`, `AstroSpectroSB1`). Spectroscopic
-follow-up showed that many high-mass-function solutions are wrong. We score
-every DR3 orbit with several vetting methods, **freeze the scores before
-Gaia DR4 (2 Dec 2026)**, and then score them all against the DR4 orbits
-(66 months of data instead of 34). See [PREREGISTRATION.md](PREREGISTRATION.md).
+Gaia DR3 published 168,065 astrometric orbits (`Orbital` and
+`AstroSpectroSB1`). Follow-up spectroscopy has shown that many of the orbits
+implying massive dark companions are wrong. We scored every DR3 orbit with
+several vetting methods and froze the scores before DR4 was released on
+2 December 2026. DR4 has twice the time baseline (66 months), so it can tell
+which DR3 orbits were real. The plan, outcomes and metrics are fixed in
+[PREREGISTRATION.md](PREREGISTRATION.md).
+
+## Status (2 December 2026)
+
+- Predictions frozen on 26 November 2026 in commit `71140c0`.
+  `predictions/dr3_frozen.csv` has SHA-256
+  `ec3c5d32ebe9400db8c958900d41bc65b13e8beaa0bba9bdf2312221d13ac26d`
+  and has not been modified since.
+- Changes made after the freeze are listed, with dates, in Sect. 9 of the
+  preregistration. Sects. 9.1 and 9.2 add exploratory analyses for giant stars.
+- Scoring against DR4 has not been run yet.
+
+## Pre-DR4 notes
+
+Exploratory work done after the freeze but before DR4, in `phase2/`. Each note
+comes with a CSV whose hash is quoted in the note. None of it changes the
+preregistered analysis.
+
+| Note | Summary |
+|---|---|
+| [GIANT_MASS_PRE_DR4](phase2/GIANT_MASS_PRE_DR4.md) | Main-sequence and Gaia FLAME masses overestimate giant masses by about 2x, measured against 12,000 asteroseismic masses (APOKASC-3). Most "massive dark companions" around giants are explained by this. |
+| [A0A1_CHECK_PRE_DR4](phase2/A0A1_CHECK_PRE_DR4.md) | For `AstroSpectroSB1` orbits, compares the photocentre orbit with the star's own orbit from Gaia RVs. A photocentre that moves less than the star indicates a luminous companion. |
+| [WIND_ACCRETION_PRE_DR4](phase2/WIND_ACCRETION_PRE_DR4.md) | Predicted X-ray luminosity from wind accretion compared with eROSITA (eRASS:3) limits. The limits are about seven orders of magnitude too shallow to test black-hole candidates. |
+| [KEPLER_PM_VS_DR3_PRE_DR4](phase2/KEPLER_PM_VS_DR3_PRE_DR4.md) | 20 DR3 orbits compared with independent orbits from Kepler pulsation timing. |
+| [CASE_KIC3975085_PRE_DR4](phase2/CASE_KIC3975085_PRE_DR4.md) | A δ Scuti star whose companion is at least ~2.5 Msun from Kepler pulsation timing. The note gives a DR4 test of whether the companion is dark. |
+| [RV_ARCHIVAL_PRE_DR4](phase2/RV_ARCHIVAL_PRE_DR4.md), [XRAY_HYPOTHESIS_PRE_DR4](phase2/XRAY_HYPOTHESIS_PRE_DR4.md) | Archival radial velocities (APOGEE, LAMOST) and eROSITA detections as predictors of DR4 confirmation. |
 
 ## Layout
 
 | Path | Contents |
 |---|---|
-| `src/gaiadc/` | Pipeline code (see below) |
-| `tests/` | Unit tests: physics, units, scoring, geometry, label integrity |
-| `labels/labels_v1.csv` | Training labels with a citation and evidence for each |
-| `predictions/dr3_frozen.csv` | Frozen scores. **Never edited after the freeze commit.** |
-| `papers/REFERENCES.md` | Verified literature notes (PDFs are gitignored) |
-| `data/` | Local cache (gitignored; regenerate with the steps below) |
-| `PROGRESS.md` | Session log: what was done, decisions and why |
+| `src/gaiadc/` | Pipeline code |
+| `tests/` | Unit tests, including checks on Gaia BH1 and BH2 |
+| `labels/` | Orbit labels from the literature, each with a reference |
+| `predictions/dr3_frozen.csv` | The frozen scores |
+| `phase2/` | Pre-DR4 exploratory notes and tables |
+| `figures/` | Figures |
+| `papers/REFERENCES.md` | Literature notes (PDFs are not tracked) |
+| `PROGRESS.md` | Working log, including corrections |
+| `DR4_DAY_CHECKLIST.md` | Steps for scoring once DR4 is available |
+| `data/` | Local cache, not tracked; rebuilt by the commands below |
 
-## Reproduce
+## Reproducing
+
+Python 3.14.5. Exact package versions are in `requirements-lock.txt`.
 
 ```
-pip install -r requirements.txt   # exact versions used: requirements-lock.txt
-python -m pytest                  # some tests skip until the data are cached
-
-python -m gaiadc.query            # DR3 orbits + gaia_source (ARI TAP mirror)
-python -m gaiadc.derive           # a0, f_M, M1, M2; BH1/BH2 check
-python -m gaiadc.labels           # labels from El-Badry+2026 (range-read from CaltechDATA)
-python -m gaiadc.query_extra      # DR2, image angles, variability (slow: ~2 h on the mirror)
-# DR2->DR3 predictions (exploratory): see gaiadc.dr2dr3.predicted_dmu_mc
-python -m gaiadc.assemble         # features_full.parquet
-python -m gaiadc.freeze           # writes predictions/dr3_frozen.csv (refuses to overwrite)
+pip install -r requirements-lock.txt
+python -m pytest
 ```
 
-After DR4: `gaiadc.score_dr4` implements the preregistered outcome
-definitions and metrics.
+Tests that need the cached data are skipped until the data are downloaded.
 
-The Mamajek main-sequence table is downloaded to `data/external/`; its URL
-is given in `src/gaiadc/primary_mass.py`.
+Building the DR3 inputs and the frozen file (commands run from the repository
+root):
+
+```
+export PYTHONPATH=src
+python -m gaiadc.query         # DR3 orbits and gaia_source columns (ARI TAP mirror)
+python -m gaiadc.derive        # a0, mass function, primary and companion masses
+python -m gaiadc.labels        # labels from El-Badry et al. 2026
+python -m gaiadc.query_extra   # DR2, image and variability columns (slow)
+python -m gaiadc.assemble      # feature table
+python -m gaiadc.freeze        # writes predictions/dr3_frozen.csv; refuses to overwrite
+```
+
+Scoring against DR4:
+
+```
+python -m gaiadc.dr4_runner rehearse              # end-to-end test using DR3 as a stand-in
+python -m gaiadc.dr4_runner fetch --tap <DR4 TAP url>
+python -m gaiadc.dr4_runner score
+python -m gaiadc.phase2_xray_test
+python -m gaiadc.vet_dr4 --tap <DR4 TAP url> --xray   # new DR4 candidates (exploratory)
+```
+
+DR4 table and column names follow the June 2026 draft data model. Any
+difference in the released schema will be recorded in Sect. 9 of the
+preregistration.
+
+## Data sources
+
+Gaia DR3 and DR4 (ESA/Gaia/DPAC). Also APOKASC-3, 2MASS, AllWISE, APOGEE,
+LAMOST, eROSITA DR2, Kepler and TESS (MAST), and published orbit catalogues.
+`papers/REFERENCES.md` lists them, with what was checked in each.
