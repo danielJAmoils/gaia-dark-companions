@@ -208,7 +208,7 @@ This section was written after the asteroseismic calibration results were seen, 
 - missing DR4 values were treated as "not confirmed";
 - the top-N metrics did not fix a rule for ties.
 
-The clarifications below were approved by the author on 2 Dec 2026 at about 05:30 UTC. The DR4 archive opened at about 11:00 UTC. No DR4 data had been seen.
+The clarifications below were approved by the author on 2 Dec 2026 at about 05:15 UTC (committed 05:23 UTC). The DR4 archive opened at about 11:00 UTC. No DR4 data had been seen.
 
 1. **DR4 astrometric orbit (clarifies Sect. 4).** A DR4 solution counts as an astrometric orbit if it has Thiele–Innes constants, *or* a published `semi_major_axis` on an astrometric solution type (`solution_type` starting with `Orbital` or `AstroSpectro`). Variability-induced-mover types are excluded because their `semi_major_axis` is not the photocentre orbit. The DR4 a0 is the published `semi_major_axis`; where that is missing, a0 is computed row by row from the Thiele–Innes constants. Among several qualifying solutions for one source, the one with the highest significance is used, as before.
 2. **Missing values.** Where the published `semi_major_axis_error` is missing, σ_a = a0 / significance is used, the rule already used for DR3. If a quantity needed for the 3σ test is still missing (e.g. `period_error`), the source is **excluded** (Y = NaN), not counted as Y = 0. The number excluded this way is reported for every variant.

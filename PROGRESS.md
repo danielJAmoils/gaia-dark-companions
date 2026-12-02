@@ -15,7 +15,7 @@ and why, and the next steps.
   (4) TAP truncation was only a warning, so truncated orbit chunks would become false Y=0;
   (5) top-N depended on tie order (287 duplicate candidate_score values; frozen candidate_rank ignored).
   Plus minor items: labels, mass-bin CIs, hash not enforced, NaN in the JSON, rehearsal coverage gaps.
-- The user decided (05:30 UTC, recommended options): orbit = Thiele-Innes OR semi_major_axis on Orbital*/AstroSpectro*
+- The user decided (~05:15 UTC, recommended options; committed 05:23 UTC): orbit = Thiele-Innes OR semi_major_axis on Orbital*/AstroSpectro*
   types; missing a0 error -> a0/significance, other missing inputs -> excluded and counted; top-N from the frozen rank /
   source_id ties, taken before dropping NaN. Recorded in PREREGISTRATION.md Sect. 9.3 (the edit was first blocked by the
   permission system and then explicitly allowed by the user).
