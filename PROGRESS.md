@@ -5,6 +5,16 @@ and why, and the next steps.
 
 ---
 
+## 2026-12-01 (night): DR4-day vetting kit `gaiadc.vet_dr4` (phase 2)
+- Queries NEW DR4 orbits server side (Orbital + AstroSpectroSB1, f_M >= 0.2, significance >= 5), maps them to DR3 via
+  dr3_neighbourhood, and takes photometry, extinction and 2MASS/WISE from DR3 (ARI; DR4 moved extinction to
+  astrophysical_parameters). It computes the frozen-method m2, the asteroseismic giant M1, the Simon+2026 cut, the K-based
+  AstroSpectroSB1 luminous ratio (uncorrelated errors, approximate), optional eRASS:3, and known-list membership.
+- ASSUMED: DR4 `gof` is on DR3's goodness_of_fit (F2) scale ("Hipparcos sense" in the draft model). Check on the day.
+- Offline test (BH1/BH2 posed as DR4): both pass; BH2 m1_cal 1.18, m2_cal 8.68 vs measured 8.94 +/- 0.34 (frozen 9.78).
+- Two bugs caught by the rehearsal: the IR cache ignored the ID list (now keyed by a hash of the IDs); the X-ray step
+  crashed when nothing was detected.
+
 ## 2026-12-01 (evening): repo PUBLIC (user, before DR4); Simon+2026 quality cut applied to the shortlist
 - The user made the repo public on 1 Dec, before the DR4 release (gh: PUBLIC; anonymous HTTP 200).
 - Simon+2026 (ApJ 1007, 160; PDF, already in papers/): all DR3 dark companions > 2 Msun except BH1/BH2/NS1 had wrong orbits.

@@ -35,5 +35,9 @@ Release: Gaia DR4 on **2 Dec 2026 at ~12:00 CET = 06:00 US Eastern** (ESA DR4 pa
 - For AstroSpectroSB1 the RV part is `semi_amplitude_primary` (K), not C and H. The star's orbit is then a1 sin i = K P √(1 − e²) / (2π).
 - `bit_index` has N fitted-parameter bits plus a leading 1. `corr_vec` is the column-major upper triangle over the fitted parameters.
 
-## Then (speed matters)
-- Vet the NEW DR4 orbits with high mass functions using the giant-mass correction, the a0/a1 luminous flag, eROSITA limits and archival RVs, and publish a documented list.
+## Then (speed matters on a scale of days): vet NEW DR4 candidates
+- `PYTHONPATH=src python -m gaiadc.vet_dr4 --tap <DR4 TAP url> --xray`, which writes `data/dr4/vetting/dr4_vetted.csv`.
+  - It queries DR4 orbits with f_M >= 0.2 Msun and finds their DR3 counterparts.
+  - It applies the frozen-method m2, the asteroseismic giant M1, the Simon+2026 cut (significance >= 10, gof <= 4), the AstroSpectroSB1 luminous flag (K-based) and eRASS:3 X-rays, and marks what is already known.
+  - Tested offline on BH1/BH2 posed as DR4: BH2 m2_cal = 8.68 vs 8.94 measured.
+- Archival RVs for the survivors: `rv_archival` (cool stars only; hot-star RVs are unreliable).
