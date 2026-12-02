@@ -5,6 +5,17 @@ and why, and the next steps.
 
 ---
 
+## 2026-12-01: DR4-eve dry run (DR4_DAY_CHECKLIST.md)
+- ESA DR4 page (checked today): release 2 Dec 2026 ~12:00 CET (06:00 ET); data model still the June 2026 draft we built on.
+- Fresh clone from GitHub: frozen SHA-256 ec3c5d32...3ac26d reproduced.
+- BUG FOUND: `pip install -r requirements-lock.txt` failed on line 1 ("python 3.14.5" is not a requirement). Fixed by
+  making it a comment; also pinned the phase-2 extras astroquery 0.4.11 and matplotlib 3.11.1 (installed versions).
+  This changes no package used by the preregistered pipeline. After the fix: clean venv install OK; 67 passed, 30 skipped
+  (the skips need the gitignored data/).
+- `dr4_runner rehearse` passed (identity: 9.1 strata and 9.2 counts 254/117/379, CSV hash ok; corrupted: 0.354 vs ~0.370).
+- `phase2_xray_test` smoke-tested end to end on fake DR4 inputs (DR3 posed as DR4, 30% corrupted), outputs to scratchpad.
+- The repo is still PRIVATE. The user needs to make it public before the release.
+
 ## 2026-11-27 (late night): Kepler pulsation-timing orbits vs DR3 (phase2/KEPLER_PM_VS_DR3_PRE_DR4.md)
 - Murphy+2018 (339 PM binaries) -> Gaia via TIC v8.2 cones (the ARI positional upload sat QUEUED for 30 min; abandoned).
   Two parsing bugs fixed on the way (itertuples renames _RA; VizieR TSV dashes line).

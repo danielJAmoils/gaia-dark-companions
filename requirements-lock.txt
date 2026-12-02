@@ -1,4 +1,4 @@
-python 3.14.5
+# Python 3.14.5 (exact versions used for the freeze; install with: pip install -r requirements-lock.txt)
 astropy==8.0.3
 numpy==2.4.6
 pandas==3.0.5
@@ -8,3 +8,6 @@ pyvo==1.10.0
 requests==2.34.2
 scikit-learn==1.9.0
 scipy==1.18.0
+# phase-2 extras (not used by the preregistered pipeline)
+astroquery==0.4.11
+matplotlib==3.11.1

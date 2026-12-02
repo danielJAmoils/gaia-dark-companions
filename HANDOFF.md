@@ -106,7 +106,7 @@ to prereg Sect. 9 as 9.2 (it is currently only in the phase-2 note; ask the user
 
 ### DONE 27 Nov: Task 7 (see phase2/WIND_ACCRETION_PRE_DR4.md). Also done: prereg 9.2 + its code, giant-mass figure.
 ### DONE 27 Nov: Task 8 (phase2/A0A1_CHECK_PRE_DR4.md): r > 1 is NOT an impostor flag; r < 1 IS a luminous-companion flag.
-### START HERE NOW: the 1 Dec dry run (Sect. 6 "Also pending" item 2), then draft intro/methods (ask the user first).
+### DONE 1 Dec: dry run. START HERE on 2 Dec: follow DR4_DAY_CHECKLIST.md (release ~12:00 CET).
 
 ### (original plan, kept) Task 7, a wind-accretion model for the eROSITA limits
 
