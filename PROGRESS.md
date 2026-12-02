@@ -5,6 +5,29 @@ and why, and the next steps.
 
 ---
 
+## 2026-12-02 (~15:00-15:30 UTC, DR4 released): first post-DR4 information (the DPAC BH paper only; no DR4 archive data yet)
+- ESA archive live but anonymous TAP queue full (HTTP 429); ARI mid-reload (gaiadr3 tables temporarily unlisted).
+- Gaia Collaboration, Mazeh et al. 2026 (A&A, "Gaia DR4: Dormant black holes discovered in binaries"; PDF supplied by the user):
+  26 solid BH binaries (BH1-26; 23 new), Table 1 gives the DR4 source_ids. Full 126-entry list with confidence levels in
+  gaiadr4.bh_two_body_orbit.
+- CHECK against our frozen file: of the 26 solid BHs only BH1 and BH2 (both labelled, not in the primary analysis) had a DR3
+  Orbital/AstroSpectroSB1 solution. The other 24, and all 20 uncertain/refuted/verification sources named in the paper, had
+  NO DR3 astrometric orbit. (DR4 ids assumed equal to DR3 ids, true for BH1 and BH2; not checked for the others.) So DR3
+  orbit-based vetting could not have found the new DR4 BHs: long periods (~600-3,000 d) and fainter sources.
+- The paper says the DR3-era RGB+BH catalogues (Andrew+2022, Muller-Horn+2026) share no new solid candidate, and that
+  "many of their candidates are now present in the DR4 nss_two_body_orbit table ... but none has a high mass function".
+  Qualitatively consistent with our pre-DR4 giant-mass note (giant "BH" masses inflated); to be quantified on our sample.
+- Pipeline-relevant facts from the paper:
+  * DR4 has BOTH nss_two_body_orbit AND nss_two_body_orbit_supp. Our fetch and the prereg definition use only the main table.
+    A DR3 orbit whose DR4 solution sits only in _supp would score Y=0. To be understood from the DR4 docs BEFORE scoring;
+    any change is an AFTER-DR4 deviation (Sect. 9).
+  * Confirms the column names significance and gof (the paper quotes "gof=2.8"), solution_type, Orbital / SB1 / AstroSpectroSB1,
+    OrbitalPoorlyConstrained, OrbitalAlternative.
+  * BH2 in DR4 is Orbital + SB1 (no AstroSpectroSB1); our rule picks the Orbital solution.
+  * DR4 vetting features worth using in vet_dr4 and the failure breakdown: spurious_signal.astro_scanangle_ampl35_over_error,
+    gaia_source.tentative_parallax_bias, nss_masses, epoch astrometry and RV bootstrap (their App. A).
+- KIC 3975085 is not in their list (expected: M2 ~2.5-2.8, below their 5 Msun cut).
+
 ## 2026-12-02 (~05:00-06:00 UTC, before DR4): independent review of the DR4 scoring code; fixes; prereg 9.3
 - A fresh agent compared PREREGISTRATION.md with score_dr4.py / dr4_runner.py and the DR4 draft data model.
   Critical findings, all reproduced by its probes:
