@@ -5,6 +5,16 @@ and why, and the next steps.
 
 ---
 
+## 2026-12-01 (evening): repo PUBLIC (user, before DR4); Simon+2026 quality cut applied to the shortlist
+- The user made the repo public on 1 Dec, before the DR4 release (gh: PUBLIC; anonymous HTTP 200).
+- Simon+2026 (ApJ 1007, 160; PDF, already in papers/): all DR3 dark companions > 2 Msun except BH1/BH2/NS1 had wrong orbits.
+  Their suggested cut (significance >= 10 and goodness_of_fit <= 4) keeps 6 of our 28 m2 >= 2 shortlist:
+  493120661435228544, 1002740757557931264, 2222168013975025664, 4097602897229964544, 4189020799389583616,
+  5541388898616068224. KIC 3975085 fails it (gof 8.2), consistent with its wrong DR3 period (real, massive binary).
+  None of our candidates is in Simon's sample. Post hoc, exploratory; not a prereg change.
+- Novelty of the Kepler-PM vs DR3 comparison: one web search found none (Beck+2023 used solar-like oscillators,
+  a different method). A proper ADS search is still needed before claiming it.
+
 ## 2026-12-01: DR4-eve dry run (DR4_DAY_CHECKLIST.md)
 - ESA DR4 page (checked today): release 2 Dec 2026 ~12:00 CET (06:00 ET); data model still the June 2026 draft we built on.
 - Fresh clone from GitHub: frozen SHA-256 ec3c5d32...3ac26d reproduced.
