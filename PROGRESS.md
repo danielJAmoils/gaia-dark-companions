@@ -5,6 +5,28 @@ and why, and the next steps.
 
 ---
 
+## 2026-12-02 (~05:00-06:00 UTC, before DR4): independent review of the DR4 scoring code; fixes; prereg 9.3
+- A fresh agent compared PREREGISTRATION.md with score_dr4.py / dr4_runner.py and the DR4 draft data model.
+  Critical findings, all reproduced by its probes:
+  (1) the draft is inconsistent on whether Thiele-Innes is filled for Orbital/AstroSpectroSB1; the code (and the prereg
+      wording) would then score EVERY source Y=0 and still report success;
+  (2) a missing DR4 value (e.g. period_error) silently became Y=0;
+  (3) the Thiele-Innes fallback crashed in both DR4 dark-mass functions (column significance_4 absent there);
+  (4) TAP truncation was only a warning, so truncated orbit chunks would become false Y=0;
+  (5) top-N depended on tie order (287 duplicate candidate_score values; frozen candidate_rank ignored).
+  Plus minor items: labels, mass-bin CIs, hash not enforced, NaN in the JSON, rehearsal coverage gaps.
+- The user decided (05:30 UTC, recommended options): orbit = Thiele-Innes OR semi_major_axis on Orbital*/AstroSpectro*
+  types; missing a0 error -> a0/significance, other missing inputs -> excluded and counted; top-N from the frozen rank /
+  source_id ties, taken before dropping NaN. Recorded in PREREGISTRATION.md Sect. 9.3 (the edit was first blocked by the
+  permission system and then explicitly allowed by the user).
+- Code: row-by-row dr4_a0, prepare_dr4_orbits, a NaN-safe orbit_outcome (counts), a new top-N rule; fetch with an overflow
+  error, chunk cache, retries and a per-type diagnostics table; Y2 in every variant; mass-bin CIs; a per-source outcomes
+  CSV; strict JSON; the 9.2 hash enforced.
+- Tests: 5 new tests, one per finding. Rehearsal extended with a schema stress scenario (Campbell-only orbits, blanked
+  errors, VIM decoys, many-to-one neighbours): passes (Y0 = 0; exactly the 8,443 blanked sources excluded). 108 tests pass.
+- The review's design notes (greedy matching, no distance cap, AstroSpectroSB1 significance) are kept and listed as
+  limitations in 9.3.
+
 ## 2026-12-01 (night): DR4-day vetting kit `gaiadc.vet_dr4` (phase 2)
 - Queries NEW DR4 orbits server side (Orbital + AstroSpectroSB1, f_M >= 0.2, significance >= 5), maps them to DR3 via
   dr3_neighbourhood, and takes photometry, extinction and 2MASS/WISE from DR3 (ARI; DR4 moved extinction to

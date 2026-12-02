@@ -18,6 +18,9 @@ Release: Gaia DR4 on **2 Dec 2026 at ~12:00 CET = 06:00 US Eastern** (ESA DR4 pa
    - **Any change is logged in PREREGISTRATION.md Sect. 9, dated, "after DR4 data existed".**
    - The ESA archive will be busy. Partner centres (e.g. ARI Heidelberg) may lag by days; use the one that has DR4 first.
 3. **Fetch:** `PYTHONPATH=src python -m gaiadc.dr4_runner fetch --tap <TAP url>`
+   - The fetch prints a table of which orbit columns DR4 filled, per solution type (`data/dr4/fetch_diagnostics.csv`). **Read it before scoring.** Thiele–Innes may be empty for Orbital rows (handled since Sect. 9.3).
+   - The fetch now stops on possible truncation and resumes from cached chunks.
+   - The full `score` run takes about an hour (2,000 bootstrap resamples per AUC).
 4. **Score:** `PYTHONPATH=src python -m gaiadc.dr4_runner score`. This includes the secondary test, 9.1 and 9.2. The 9.2 CSV hash is checked automatically.
 5. **X-ray test:** `PYTHONPATH=src python -m gaiadc.phase2_xray_test`
 6. **Score the dated phase-2 predictions**, per object:

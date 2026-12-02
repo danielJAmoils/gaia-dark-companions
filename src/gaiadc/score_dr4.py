@@ -73,13 +73,29 @@ def match_dr4(neigh: pd.DataFrame) -> pd.DataFrame:
     return n.set_index("dr3_source_id")[["source_id"]].rename(columns={"source_id": "dr4_source_id"})
 
 
+ASTROMETRIC_TYPE_PREFIXES = ("Orbital", "AstroSpectro")   # semi_major_axis = photocentre orbit (not VIM*)
+
+
+def _is_astrometric_type(t: pd.Series) -> pd.Series:
+    return t.astype("string").fillna("").str.startswith(ASTROMETRIC_TYPE_PREFIXES)
+
+
 def prepare_dr4_orbits(dr4_raw: pd.DataFrame, match: pd.DataFrame) -> pd.DataFrame:
-    """Rename DR4 columns to ours, keep solutions with an astrometric orbit
-    (Thiele-Innes A present), one per source (highest significance), and
-    re-index by the matched DR3 source_id."""
+    """Rename DR4 columns to ours, keep solutions with an astrometric orbit, one per source
+    (highest significance), and re-index by the matched DR3 source_id.
+
+    Astrometric orbit (prereg Sect. 4 as clarified in Sect. 9.3, 2 Dec 2026, before DR4):
+    Thiele-Innes constants present, OR a published semi_major_axis on an astrometric solution
+    type (Orbital*, AstroSpectro*). The DR4 draft lists Campbell elements as the fitted
+    parameters for Orbital and AstroSpectroSB1, so Thiele-Innes may be empty for those rows."""
     inv = {v: k for k, v in DR4_COLUMNS.items()}
     o = dr4_raw.rename(columns=inv)
-    o = o[o.a.notna()].sort_values("significance", ascending=False).drop_duplicates("source_id")
+    for c in ("a", "b", "f", "g", "a0", "a0_error", "solution_type"):
+        if c not in o:
+            o[c] = np.nan
+    has_ti = o[["a", "b", "f", "g"]].notna().all(axis=1)
+    has_a0 = o["a0"].notna() & _is_astrometric_type(o["solution_type"])
+    o = o[has_ti | has_a0].sort_values("significance", ascending=False).drop_duplicates("source_id")
     m = match.reset_index().merge(o, left_on="dr4_source_id", right_on="source_id", how="inner")
     return m.drop(columns=["source_id"]).set_index("dr3_source_id")
 
@@ -90,12 +106,22 @@ def a0_and_error(A, B, F, G, significance):
     return a0, a0 / np.asarray(significance, float)
 
 
-def _dr4_a0(j):
-    """DR4 a0 and its error: published semi_major_axis(_error) if present, else
-    from Thiele-Innes with a0/significance (only for synthetic tests)."""
-    if "a0" in j and j["a0"].notna().any():
-        return j["a0"], j["a0_error"]
-    return a0_and_error(j.a, j.b, j.f, j.g, j.significance_4)
+def dr4_a0(j: pd.DataFrame, significance_col: str = "significance"):
+    """DR4 a0 and its error, ROW BY ROW (Sect. 9.3): published semi_major_axis(_error) where
+    present; otherwise a0 from Thiele-Innes; a missing error is replaced by a0/significance,
+    the rule already used for DR3. Returns two float Series aligned with j."""
+    nan = pd.Series(np.nan, index=j.index)
+    pub = j["a0"].astype(float) if "a0" in j else nan
+    pub_e = j["a0_error"].astype(float) if "a0_error" in j else nan
+    if all(c in j for c in ("a", "b", "f", "g")):
+        ti, _ = a0_and_error(j.a, j.b, j.f, j.g, np.ones(len(j)))
+        ti = pd.Series(np.asarray(ti, float), index=j.index)
+    else:
+        ti = nan
+    a0 = pub.where(pub.notna(), ti)
+    sig = j[significance_col].astype(float) if significance_col in j else nan
+    err = pub_e.where(pub_e.notna() & pub.notna(), a0 / sig)
+    return a0, err
 
 
 def orbit_outcome(dr3: pd.DataFrame, dr4: pd.DataFrame | None, matched: pd.Series,
@@ -111,11 +137,17 @@ def orbit_outcome(dr3: pd.DataFrame, dr4: pd.DataFrame | None, matched: pd.Serie
         y[has_match & ~has_orbit] = 0.0
     if dr4 is not None and len(dr4):
         j = dr3.join(dr4, rsuffix="_4", how="inner")
-        a4, sa4 = _dr4_a0(j)
+        a4, sa4 = dr4_a0(j, significance_col="significance_4")
         sa3 = j.a0_mas / j.significance
         zp = (j.period_4 - j.period).abs() / np.hypot(j.period_error, j.period_error_4)
         za = (a4 - j.a0_mas).abs() / np.hypot(sa3, sa4)
-        y[j.index] = ((zp < n_sigma) & (za < n_sigma)).astype(float)
+        ok = zp.notna() & za.notna()
+        # Sect. 9.3: a missing input is not a failure -> excluded (NaN), and counted
+        y[j.index[ok]] = ((zp[ok] < n_sigma) & (za[ok] < n_sigma)).astype(float)
+        y[j.index[~ok]] = np.nan
+        y.attrs["n_orbit_missing_inputs"] = int((~ok).sum())
+    else:
+        y.attrs["n_orbit_missing_inputs"] = 0
     return y
 
 
@@ -131,7 +163,7 @@ def dr4_dark_mass(dr3: pd.DataFrame, dr4: pd.DataFrame, ms: pd.DataFrame | None 
     from gaiadc.primary_mass import absolute_g, load_main_sequence, mass_from_mg
     ms = load_main_sequence() if ms is None else ms
     j = dr3[["phot_g_mean_mag", "a_g_used"]].join(dr4, how="inner")
-    a4, _ = _dr4_a0(j)
+    a4, _ = dr4_a0(j)
     plx = j["parallax"].to_numpy(float)
     m1 = mass_from_mg(absolute_g(j.phot_g_mean_mag.to_numpy(float), plx, j.a_g_used.fillna(0).to_numpy(float)), ms)
     with np.errstate(divide="ignore", invalid="ignore"):
@@ -145,7 +177,7 @@ def dr4_dark_mass_given_m1(dr4: pd.DataFrame, m1: pd.Series) -> pd.Series:
     f_M = (a0_DR4 / plx_DR4)^3 / P_DR4^2 exactly as in dr4_dark_mass; index = DR3 source_id."""
     from gaiadc.physics import astrometric_mass_function, companion_mass_dark
     j = dr4.join(m1.rename("m1_fixed"), how="inner")
-    a4, _ = _dr4_a0(j)
+    a4, _ = dr4_a0(j)
     plx = j["parallax"].to_numpy(float)
     with np.errstate(divide="ignore", invalid="ignore"):
         fm = np.where(plx > 0, astrometric_mass_function(np.asarray(a4, float), plx, j.period.to_numpy(float)), np.nan)
@@ -196,6 +228,24 @@ def paired_auc_difference(y, s_a, s_b, n_boot: int = 2000, seed: int = 0):
     return d, tuple(np.percentile(boots, [2.5, 97.5]))
 
 
-def topn_confirmed_fraction(y, score, ns=(50, 100, 500, 1000)):
-    df = pd.DataFrame({"y": y, "s": score}).dropna().sort_values("s", ascending=False)
-    return {n: float(df.y.head(n).mean()) for n in ns if len(df) >= n}
+def topn_confirmed_fraction(y, score, ns=(50, 100, 500, 1000), rank=None):
+    """Confirmed fraction among the top N (Sect. 9.3 rule, fixed before DR4): order by `rank`
+    if given (e.g. the frozen candidate_rank), else by score descending with ties broken by
+    source_id ascending; take the top N BEFORE dropping missing outcomes; report the fraction
+    among those with a defined outcome, plus how many were undefined.
+    y, score (and rank) are Series indexed by source_id."""
+    df = pd.DataFrame({"y": pd.Series(y), "s": pd.Series(score)})
+    if rank is not None:
+        df["r"] = pd.Series(rank).reindex(df.index)
+        df = df[df.r.notna()].sort_values("r", kind="mergesort")
+    else:
+        df = df[df.s.notna()]
+        df = df.assign(sid=df.index.to_numpy()).sort_values(["s", "sid"], ascending=[False, True], kind="mergesort")
+    out = {}
+    for n in ns:
+        if len(df) < n:
+            continue
+        top = df.y.head(n)
+        out[n] = {"fraction": float(top.mean()) if top.notna().any() else float("nan"),
+                  "n_defined": int(top.notna().sum()), "n_undefined": int(top.isna().sum())}
+    return out

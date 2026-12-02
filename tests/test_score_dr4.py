@@ -52,7 +52,7 @@ def test_auc_and_paired_difference():
     d, dci = sc.paired_auc_difference(y, good, bad, n_boot=300)
     assert dci[0] > 0.2
     frac = sc.topn_confirmed_fraction(y, good, ns=(100,))
-    assert frac[100] > 0.9
+    assert frac[100]["fraction"] > 0.9 and frac[100]["n_defined"] == 100
 
 
 def test_match_dr4_closest_and_magnitude_cut():
@@ -176,3 +176,75 @@ def test_dr4_dark_mass_given_m1_matches_frozen_method_and_lower_m1_lowers_m2():
     m1 = d.m1_ms.copy(); m1.iloc[0] = np.nan
     assert np.isnan(sc.dr4_dark_mass_given_m1(dr4, m1).iloc[0])
     assert sc.dr4_dark_mass_given_m1(dr4.assign(parallax=-1.0), d.m1_ms).isna().all()
+
+
+# ---- 2 Dec 2026 independent review (before DR4): findings 1, 2, 3 and 5 -------------------------
+def _toy_dr4(campbell_only=False):
+    """Two DR3 sources and their DR4 orbits in DR4 column names."""
+    dr3 = pd.DataFrame({"period": [500.0, 800.0], "period_error": [5.0, 8.0], "a0_mas": [1.0, 2.0],
+                        "significance": [20.0, 20.0]}, index=pd.Index([1, 2], name="source_id"))
+    raw = pd.DataFrame({"source_id": [11, 12], "solution_type": ["Orbital", "AstroSpectroSB1"],
+                        "period": [500.0, 800.0], "period_error": [5.0, 8.0],
+                        "semi_major_axis": [1.0, 2.0], "semi_major_axis_error": [0.05, 0.1],
+                        "a_thiele_innes": [1.0, 2.0], "b_thiele_innes": [0.0, 0.0],
+                        "f_thiele_innes": [0.0, 0.0], "g_thiele_innes": [1.0, 2.0],
+                        "significance": [20.0, 20.0], "gof": [1.0, 1.0], "parallax": [2.0, 1.0]})
+    if campbell_only:
+        raw[["a_thiele_innes", "b_thiele_innes", "f_thiele_innes", "g_thiele_innes"]] = np.nan
+    neigh = pd.DataFrame({"source_id": [11, 12], "dr3_source_id": [1, 2], "angular_distance": [1.0, 1.0],
+                          "magnitude_difference": [0.0, 0.0]})
+    match = sc.match_dr4(neigh)
+    return dr3, raw, match
+
+
+def test_campbell_only_orbits_are_kept_and_confirmed():
+    """Finding 1: DR4 Orbital rows with Campbell elements but empty Thiele-Innes still count as orbits (Sect. 9.3)."""
+    dr3, raw, match = _toy_dr4(campbell_only=True)
+    dr4 = sc.prepare_dr4_orbits(raw, match)
+    assert len(dr4) == 2
+    y = sc.orbit_outcome(dr3, dr4, pd.Series(True, index=dr3.index))
+    assert y.tolist() == [1.0, 1.0]
+
+
+def test_non_astrometric_type_with_a0_is_not_an_orbit():
+    dr3, raw, match = _toy_dr4(campbell_only=True)
+    raw.loc[0, "solution_type"] = "VIMF"
+    dr4 = sc.prepare_dr4_orbits(raw, match)
+    assert list(dr4.index) == [2]
+
+
+def test_missing_inputs_give_nan_not_zero_and_fallbacks_apply():
+    """Finding 2: a blank period_error -> excluded (NaN), counted; blank a0 -> Thiele-Innes; blank a0 error -> a0/significance."""
+    dr3, raw, match = _toy_dr4()
+    raw.loc[0, "period_error"] = np.nan
+    raw.loc[1, "semi_major_axis"] = np.nan          # falls back to Thiele-Innes (a0 = 2)
+    dr4 = sc.prepare_dr4_orbits(raw, match)
+    y = sc.orbit_outcome(dr3, dr4, pd.Series(True, index=dr3.index))
+    assert np.isnan(y.loc[1]) and y.loc[2] == 1.0
+    assert y.attrs["n_orbit_missing_inputs"] == 1
+    a0, err = sc.dr4_a0(dr4)
+    assert a0.loc[2] == pytest.approx(2.0) and err.loc[2] == pytest.approx(2.0 / 20.0)
+
+
+def test_dark_mass_without_thiele_innes_does_not_crash():
+    """Finding 3: the old fallback read a column that did not exist in these functions."""
+    dr3, raw, match = _toy_dr4(campbell_only=True)
+    dr4 = sc.prepare_dr4_orbits(raw, match)
+    phot = pd.DataFrame({"phot_g_mean_mag": [10.0, 11.0], "a_g_used": [0.0, 0.0]}, index=dr3.index)
+    m2 = sc.dr4_dark_mass(phot, dr4)
+    assert m2.notna().all()
+    m2b = sc.dr4_dark_mass_given_m1(dr4, pd.Series([1.0, 1.0], index=dr3.index))
+    assert m2b.notna().all()
+
+
+def test_topn_rule_ties_and_missing_outcomes():
+    """Finding 5: ties broken by source_id; the top N is taken BEFORE dropping missing outcomes."""
+    idx = pd.Index([5, 3, 9, 1])
+    score = pd.Series([1.0, 1.0, 0.5, 0.2], index=idx)          # 5 and 3 tie
+    y = pd.Series([0.0, 1.0, np.nan, 1.0], index=idx)
+    r = sc.topn_confirmed_fraction(y, score, ns=(2, 3))
+    assert r[2]["fraction"] == 0.5 and r[2]["n_defined"] == 2   # top 2 = ids 3 and 5 (tie by id)
+    assert r[3]["n_defined"] == 2 and r[3]["n_undefined"] == 1  # id 9 has no outcome; not replaced by id 1
+    rank = pd.Series([2, 1, 3, 4], index=idx)
+    r2 = sc.topn_confirmed_fraction(y, score, ns=(1,), rank=rank)
+    assert r2[1]["fraction"] == 1.0                               # frozen rank puts id 3 first

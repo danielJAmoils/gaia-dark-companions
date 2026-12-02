@@ -200,3 +200,25 @@ This note was written after the phase-2 RV results were seen, but before any DR4
 **Implementation.** `gaiadc.dr4_runner.exploratory_giants`, which also implements the 9.1 strata. It runs inside `score` and checks the CSV hash. The identity rehearsal (DR4 = DR3) reproduces the pre-DR4 counts.
 
 This section was written after the asteroseismic calibration results were seen, but before any DR4 data existed.
+
+### 9.3 Added 2 Dec 2026, after the freeze and BEFORE any DR4 data existed: clarifications from an independent code review
+
+**Why.** On 1–2 Dec 2026 an independent reviewer (a separate agent given only this document and the code) compared the DR4 scoring code with this preregistration. It found cases where the plan, as written, would give misleading results for reasons unrelated to whether the DR3 orbits are real:
+- the draft DR4 data model is inconsistent about whether Thiele–Innes constants are filled for `Orbital` and `AstroSpectroSB1` rows;
+- missing DR4 values were treated as "not confirmed";
+- the top-N metrics did not fix a rule for ties.
+
+The clarifications below were approved by the author on 2 Dec 2026 at about 05:30 UTC. The DR4 archive opened at about 11:00 UTC. No DR4 data had been seen.
+
+1. **DR4 astrometric orbit (clarifies Sect. 4).** A DR4 solution counts as an astrometric orbit if it has Thiele–Innes constants, *or* a published `semi_major_axis` on an astrometric solution type (`solution_type` starting with `Orbital` or `AstroSpectro`). Variability-induced-mover types are excluded because their `semi_major_axis` is not the photocentre orbit. The DR4 a0 is the published `semi_major_axis`; where that is missing, a0 is computed row by row from the Thiele–Innes constants. Among several qualifying solutions for one source, the one with the highest significance is used, as before.
+2. **Missing values.** Where the published `semi_major_axis_error` is missing, σ_a = a0 / significance is used, the rule already used for DR3. If a quantity needed for the 3σ test is still missing (e.g. `period_error`), the source is **excluded** (Y = NaN), not counted as Y = 0. The number excluded this way is reported for every variant.
+3. **Top-N metrics.** The top N are taken *before* dropping sources without an outcome. The fraction is reported among those with a defined outcome, together with the number undefined. For `candidate_score` the order is the frozen `candidate_rank`; for other scores it is the score in descending order with ties broken by ascending `source_id`.
+4. **Sensitivity variants (Sect. 4).** Y2 is also reported for the 2σ, 5σ and "no DR4 orbit excluded" variants, labelled as sensitivity analyses. The preregistered secondary test remains the 3σ one.
+5. **Reporting.** The AUC confidence intervals per mass bin are kept. AUCs and top-50 fractions for scores other than `candidate_score` in the secondary test are labelled exploratory, as Sect. 3b already states. The Sect. 9.2 block is not computed at all if the hash of `phase2/giant_mass_pre_dr4.csv` differs from the one recorded in Sect. 9.2. A per-source table of outcomes is written alongside the results.
+6. **Unchanged, noted as limitations.**
+   - Matching is greedy: the closest DR3–DR4 pair wins, and the losing DR3 source is excluded rather than matched to its next neighbour.
+   - There is no distance cap within the 2″ neighbourhood.
+   - Choosing the highest-significance solution can prefer `AstroSpectroSB1`, whose significance is computed before error correction.
+   - DR3 orbits that reappear only in other DR4 tables count as Y = 0.
+
+The fetch now also stops if a TAP result reaches the row limit (possible silent truncation), caches each chunk, and prints, per solution type, which orbit parameters are filled. Any difference between the released DR4 schema and the draft is still recorded here, as after-DR4 changes.

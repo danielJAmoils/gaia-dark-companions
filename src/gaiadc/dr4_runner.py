@@ -39,12 +39,41 @@ HYPOTHESES = {"H2": ("hyp_log_aen_over_a0", +1), "H3": ("hyp_gof_resid", -1),
 
 
 # ---------------------------------------------------------------------------
+def _run_chunk(svc, q, up, maxrec, path, retries: int = 4):
+    """One TAP upload query, cached on disk. A result that reaches maxrec (possible silent
+    truncation) or raises a pyvo overflow warning is an ERROR, not a warning."""
+    import time
+    import warnings
+    from pyvo.dal.exceptions import DALOverflowWarning
+    from gaiadc.query import _to_dataframe
+    if path.exists():
+        return pd.read_parquet(path)
+    for k in range(retries):
+        try:
+            with warnings.catch_warnings():
+                warnings.simplefilter("error", DALOverflowWarning)
+                part = _to_dataframe(svc.run_sync(q, uploads={"ids": up}, maxrec=maxrec).to_table())
+            if len(part) >= maxrec:
+                raise RuntimeError(f"{len(part)} rows = maxrec {maxrec}: result may be truncated")
+            part.to_parquet(path, index=False)
+            return part
+        except DALOverflowWarning as e:
+            raise RuntimeError(f"TAP result truncated: {e}")
+        except Exception as e:
+            if k == retries - 1 or "truncated" in str(e):
+                raise
+            print(f"  retry {k + 1} after error: {str(e)[:120]}", flush=True)
+            time.sleep(30 * (k + 1))
+
+
 def fetch(tap_url: str, chunk: int = 5000) -> None:
-    """Download neighbourhood rows and DR4 orbits for all frozen DR3 sources."""
+    """Download neighbourhood rows and DR4 orbits for all frozen DR3 sources. Each chunk is
+    cached under data/dr4/parts/ so an interrupted run resumes; truncation raises."""
     import pyvo
     from astropy.table import Table
-    from gaiadc.query import _to_dataframe
     DR4_DIR.mkdir(parents=True, exist_ok=True)
+    parts_dir = DR4_DIR / "parts"
+    parts_dir.mkdir(exist_ok=True)
     ids = np.sort(pd.read_csv(FROZEN_FILE, usecols=["source_id"]).source_id.to_numpy(np.int64))
     svc = pyvo.dal.TAPService(tap_url)
     parts = []
@@ -52,9 +81,10 @@ def fetch(tap_url: str, chunk: int = 5000) -> None:
         up = Table({"dr3_source_id": ids[k:k + chunk]})
         q = (f"SELECT n.source_id, n.dr3_source_id, n.angular_distance, n.magnitude_difference "
              f"FROM TAP_UPLOAD.ids AS u JOIN {NEIGH_TABLE} AS n ON n.dr3_source_id = u.dr3_source_id")
-        parts.append(_to_dataframe(svc.run_sync(q, uploads={"ids": up}, maxrec=20 * chunk).to_table()))
+        parts.append(_run_chunk(svc, q, up, 20 * chunk, parts_dir / f"neigh_{k // chunk:03d}.parquet"))
         print(f"neighbourhood {min(k + chunk, len(ids))}/{len(ids)}", flush=True)
-    neigh = pd.concat(parts, ignore_index=True); neigh.to_parquet(DR4_DIR / "neighbourhood.parquet")
+    neigh = pd.concat(parts, ignore_index=True)
+    neigh.to_parquet(DR4_DIR / "neighbourhood.parquet")
     dr4_ids = np.unique(neigh.source_id.to_numpy(np.int64))
     cols = ", ".join(f"o.{c}" for c in sc.DR4_COLUMNS.values() if c != "source_id")
     parts = []
@@ -62,9 +92,23 @@ def fetch(tap_url: str, chunk: int = 5000) -> None:
         up = Table({"source_id": dr4_ids[k:k + chunk]})
         q = (f"SELECT o.source_id, {cols} FROM TAP_UPLOAD.ids AS u "
              f"JOIN {ORBIT_TABLE} AS o ON o.source_id = u.source_id")
-        parts.append(_to_dataframe(svc.run_sync(q, uploads={"ids": up}, maxrec=20 * chunk).to_table()))
+        parts.append(_run_chunk(svc, q, up, 20 * chunk, parts_dir / f"orbits_{k // chunk:03d}.parquet"))
         print(f"orbits {min(k + chunk, len(dr4_ids))}/{len(dr4_ids)}", flush=True)
-    pd.concat(parts, ignore_index=True).to_parquet(DR4_DIR / "orbits.parquet")
+    o = pd.concat(parts, ignore_index=True)
+    o.to_parquet(DR4_DIR / "orbits.parquet")
+    print(fetch_diagnostics(o).to_string(), flush=True)
+    fetch_diagnostics(o).to_csv(DR4_DIR / "fetch_diagnostics.csv")
+
+
+def fetch_diagnostics(o: pd.DataFrame) -> pd.DataFrame:
+    """Day-of check (2 Dec review, finding 1): which orbit parametrisations are filled, per solution_type."""
+    st = o["solution_type"].astype("string").fillna("NA")
+    def filled(col):
+        return (o[col].notna() if col in o else pd.Series(False, index=o.index)).groupby(st).sum()
+    return pd.DataFrame({"n": st.value_counts(), "with_thiele_innes": filled("a_thiele_innes"),
+                         "with_semi_major_axis": filled("semi_major_axis"),
+                         "with_semi_major_axis_error": filled("semi_major_axis_error"),
+                         "with_period_error": filled("period_error")}).fillna(0).astype(int)
 
 
 # ---------------------------------------------------------------------------
@@ -93,15 +137,19 @@ def secondary(fz: pd.DataFrame, dr4: pd.DataFrame, y: pd.Series, prim: pd.Series
     y2 = sc.dark_companion_outcome(y[cand], m2_4)
     out = {"candidate_source": str(fz.candidate_source.iloc[0]), "n_candidates": int(cand.sum()),
            "n_Y2_1": int((y2 == 1).sum()), "n_Y2_0": int((y2 == 0).sum()),
-           "n_excluded": int(y2.isna().sum()), "auc": {}}
+           "n_excluded": int(y2.isna().sum()), "auc_other_scores_EXPLORATORY": {}}
     a, ci, n = sc.auc_with_ci(y2, fz.loc[cand, "candidate_score"], n_boot=n_boot)
     out["auc_candidate_score"] = {"auc": a, "ci95": ci, "n": n}
     for s_ in SCORES:
         if s_ in fz:
             a, ci, n = sc.auc_with_ci(y2, fz.loc[cand, s_], n_boot=n_boot)
-            out["auc"][s_] = {"auc": a, "ci95": ci, "n": n}
-    out["top50_precision_candidate_score"] = sc.topn_confirmed_fraction(y2, fz.loc[cand, "candidate_score"], ns=(50,))
-    out["top50_precision_significance"] = sc.topn_confirmed_fraction(y2, fz.loc[cand, "score_significance"], ns=(50,))
+            out["auc_other_scores_EXPLORATORY"][s_] = {"auc": a, "ci95": ci, "n": n}
+    # Sect. 9.3 top-N rule: frozen candidate_rank for candidate_score; score/source_id order otherwise
+    out["top50_precision_candidate_score"] = sc.topn_confirmed_fraction(
+        y2, fz.loc[cand, "candidate_score"], ns=(50,), rank=fz.loc[cand, "candidate_rank"])
+    out["top50_precision_other_scores_EXPLORATORY"] = {
+        s_: sc.topn_confirmed_fraction(y2, fz.loc[cand, s_], ns=(50,))
+        for s_ in ("score_significance", "score_primary", "score_logistic_posthoc") if s_ in fz}
     out["by_mass_bin_counts"] = {str(b): {"n": int(len(g)), "n_Y2_1": int((y2[g.index] == 1).sum())}
                                  for b, g in fz[cand].groupby("mass_bin")}
     return out
@@ -136,17 +184,23 @@ def exploratory_giants(fz: pd.DataFrame, dr4: pd.DataFrame, y: pd.Series, prim: 
         blk.update({"n_candidates": int(c.sum()), "n_Y2_1": int((yy == 1).sum()), "n_Y2_0": int((yy == 0).sum())})
         a, ci, n = sc.auc_with_ci(yy, fz.loc[c, "candidate_score"], n_boot=n_boot)
         blk["auc_Y2_candidate_score"] = {"auc": a, "ci95": ci, "n": n}
-        blk["top50_Y2_candidate_score"] = sc.topn_confirmed_fraction(yy, fz.loc[c, "candidate_score"], ns=(50,))
+        blk["top50_Y2_candidate_score"] = sc.topn_confirmed_fraction(yy, fz.loc[c, "candidate_score"], ns=(50,),
+                                                                     rank=fz.loc[c, "candidate_rank"])
         out["sect_9_1"][name] = blk
     if not GIANT_CSV.exists():
         out["sect_9_2"] = {"status": "phase2/giant_mass_pre_dr4.csv missing"}
         return out
     sha = hashlib.sha256(GIANT_CSV.read_bytes()).hexdigest()
+    if sha != GIANT_CSV_SHA256:      # Sect. 9.2 is defined by that exact file: refuse to compute otherwise
+        out["sect_9_2"] = {"status": "NOT COMPUTED: giant_mass_pre_dr4.csv hash mismatch", "csv_sha256": sha,
+                           "csv_sha256_matches_note": False}
+        return out
     g = pd.read_csv(GIANT_CSV).set_index("source_id")
     g = g[g.giant_status == "giant_calibrated"]
     g = g[g.index.isin(fz.index[cand])]
     blk = {"csv_sha256": sha, "csv_sha256_matches_note": sha == GIANT_CSV_SHA256, "n_giant_calibrated": int(len(g)),
-           "n_Y2_1_frozen_M1": int((y2.reindex(g.index) == 1).sum())}
+           "n_Y2_1_frozen_M1": int((y2.reindex(g.index) == 1).sum()),
+           "n_Y2_0_frozen_M1": int((y2.reindex(g.index) == 0).sum())}
     for col in ("m1_cal", "m1_cal_lo", "m1_cal_hi"):
         m2c = sc.dr4_dark_mass_given_m1(dr4, g[col]) if len(dr4) else pd.Series(np.nan, index=g.index)
         y2c = sc.dark_companion_outcome(y.reindex(g.index), m2c)
@@ -154,7 +208,8 @@ def exploratory_giants(fz: pd.DataFrame, dr4: pd.DataFrame, y: pd.Series, prim: 
         if col == "m1_cal":
             a, ci, n = sc.auc_with_ci(y2c, fz.loc[g.index, "candidate_score"], n_boot=n_boot)
             r["auc_candidate_score"] = {"auc": a, "ci95": ci, "n": n}
-            r["top50_candidate_score"] = sc.topn_confirmed_fraction(y2c, fz.loc[g.index, "candidate_score"], ns=(50,))
+            r["top50_candidate_score"] = sc.topn_confirmed_fraction(y2c, fz.loc[g.index, "candidate_score"], ns=(50,),
+                                                                  rank=fz.loc[g.index, "candidate_rank"])
         blk[f"Y2_with_{col}"] = r
     out["sect_9_2"] = blk
     return out
@@ -167,7 +222,7 @@ def _load_dm_ms() -> pd.Series:
 
 
 def score(frozen: pd.DataFrame, neigh: pd.DataFrame, orbits_raw: pd.DataFrame,
-          n_boot: int = 2000) -> dict:
+          n_boot: int = 2000, outcomes_file=None) -> dict:
     """All preregistered analyses. Returns a JSON-serialisable dict."""
     fz = frozen.set_index("source_id")
     match = sc.match_dr4(neigh)
@@ -177,13 +232,16 @@ def score(frozen: pd.DataFrame, neigh: pd.DataFrame, orbits_raw: pd.DataFrame,
     res = {"n_frozen": int(len(fz)), "n_matched": int(matched.sum()),
            "n_dr4_orbits_matched": int(len(dr4)), "analyses": {}}
     prim = fz.in_primary_analysis.astype(bool)
+    outcomes = {}
     variants = {"primary_3sigma": dict(n_sigma=3.0, no_orbit_is_zero=True),
                 "sens_2sigma": dict(n_sigma=2.0, no_orbit_is_zero=True),
                 "sens_5sigma": dict(n_sigma=5.0, no_orbit_is_zero=True),
                 "sens_no_orbit_excluded": dict(n_sigma=3.0, no_orbit_is_zero=False)}
     for vname, kw in variants.items():
         y = sc.orbit_outcome(dr3, dr4, matched, **kw)
-        block = {"n_Y1": int((y[prim] == 1).sum()), "n_Y0": int((y[prim] == 0).sum()), "auc": {}}
+        block = {"n_Y1": int((y[prim] == 1).sum()), "n_Y0": int((y[prim] == 0).sum()),
+                 "n_excluded_missing_dr4_inputs": int(y.attrs.get("n_orbit_missing_inputs", 0)), "auc": {}}
+        outcomes[f"Y_{vname}"] = y
         for s_ in SCORES:
             if s_ not in fz: continue
             a, ci, n = sc.auc_with_ci(y[prim], fz.loc[prim, s_], n_boot=n_boot)
@@ -196,7 +254,8 @@ def score(frozen: pd.DataFrame, neigh: pd.DataFrame, orbits_raw: pd.DataFrame,
             for b, g in fz[prim].groupby("mass_bin"):
                 yy = y[g.index]
                 if yy.nunique() == 2:
-                    block["by_mass_bin"][b] = {s_: sc.auc_with_ci(yy, g[s_], n_boot=500)[0] for s_ in SCORES if s_ in g}
+                    block["by_mass_bin"][b] = {s_: dict(zip(("auc", "ci95", "n"), sc.auc_with_ci(yy, g[s_], n_boot=500)))
+                                               for s_ in SCORES if s_ in g}
             block["topN_confirmed"] = {s_: sc.topn_confirmed_fraction(y[prim], fz.loc[prim, s_])
                                        for s_ in SCORES if s_ in fz}
             # labelled subset, reported separately (scores there are out-of-fold)
@@ -218,10 +277,19 @@ def score(frozen: pd.DataFrame, neigh: pd.DataFrame, orbits_raw: pd.DataFrame,
             block["hypotheses"] = hyp
             # named subsets reported individually
             sub = fz[fz.subset.isin(["unresolved", "labelled"])].copy(); sub["Y"] = y.reindex(sub.index)
-            block["named_subsets"] = sub[["subset", "score_primary", "candidate_score", "Y"]].reset_index().to_dict("records")
-            block["secondary_Y2"] = secondary(fz, dr4, y, prim, n_boot=n_boot)
+            det = dr4.reindex(sub.index)[[c for c in ("solution_type", "period", "period_error", "a0", "a0_error",
+                                                       "significance", "gof") if c in dr4]].add_suffix("_dr4")
+            sub = sub.join(det)
+            block["named_subsets"] = sub[["subset", "score_primary", "candidate_score", "Y", "period"]
+                                         + list(det.columns)].reset_index().to_dict("records")
             block["exploratory_giants"] = exploratory_giants(fz, dr4, y, prim, _load_dm_ms(), n_boot=n_boot)
+        # Y2 for every variant; the 3-sigma one is the preregistered test, the others are sensitivity runs
+        block["secondary_Y2"] = secondary(fz, dr4, y, prim, n_boot=n_boot)
+        if vname != "primary_3sigma":
+            block["secondary_Y2"]["label"] = "SENSITIVITY (Sect. 9.3)"
         res["analyses"][vname] = block
+    if outcomes_file is not None:
+        pd.DataFrame(outcomes).to_csv(outcomes_file)
     return res
 
 
@@ -286,7 +354,46 @@ def rehearse(seed: int = 0) -> None:
     assert abs(frac0 - exp) < 0.02
     print("[corrupted] AUC primary (should be ~0.5, corruption is random):",
           round(b2["auc"]["score_primary"]["auc"], 3))
+    # schema stress test (2 Dec review findings 1-3, 12): Campbell-only orbits (Thiele-Innes empty),
+    # 5% blank period errors, 3% blank a0 errors, extra non-astrometric rows, many-to-one neighbours
+    orb3 = orb.copy()
+    orb3[["a_thiele_innes", "b_thiele_innes", "f_thiele_innes", "g_thiele_innes"]] = np.nan
+    blank_pe = rng.random(len(orb3)) < 0.05
+    orb3.loc[blank_pe, "period_error"] = np.nan
+    orb3.loc[rng.random(len(orb3)) < 0.03, "semi_major_axis_error"] = np.nan
+    vim = orb3.sample(500, random_state=seed).assign(solution_type="VIMF", significance=1e6)
+    orb3 = pd.concat([orb3, vim], ignore_index=True)   # must NOT replace the astrometric orbit
+    dup = neigh.sample(300, random_state=seed + 1).assign(angular_distance=5.0)
+    dup["source_id"] = neigh.source_id.sample(300, random_state=seed + 2).to_numpy()
+    neigh3 = pd.concat([neigh, dup], ignore_index=True)
+    print("[schema] fetch diagnostics on the stress table:")
+    print(fetch_diagnostics(orb3).to_string())
+    r3 = score(frozen, neigh3, orb3, n_boot=20)
+    b3 = r3["analyses"]["primary_3sigma"]
+    n_blank = int(pd.Series(blank_pe, index=orb.index).groupby(raw.nss_solution_type.values).sum().sum())
+    print(f"[schema] Y1={b3['n_Y1']} Y0={b3['n_Y0']} excluded for missing inputs={b3['n_excluded_missing_dr4_inputs']} "
+          f"(blanked period errors: {n_blank})")
+    assert b3["n_Y0"] == 0, "Campbell-only identity must still confirm every orbit"
+    assert abs(b3["n_excluded_missing_dr4_inputs"] - n_blank) <= 0.01 * n_blank + 5
+    s3 = b3["secondary_Y2"]                      # exercises the dark-mass path without Thiele-Innes (finding 3)
+    assert s3["n_Y2_0"] == 0 and s3["n_Y2_1"] > 0.9 * s2["n_Y2_1"]
+    json.dumps(_json_clean(r3), allow_nan=False)  # strict JSON must serialise
     print("rehearsal passed")
+
+
+def _json_clean(x):
+    """NaN/inf -> null, numpy scalars -> Python, tuples -> lists, so the JSON is strict."""
+    if isinstance(x, dict):
+        return {str(k): _json_clean(v) for k, v in x.items()}
+    if isinstance(x, (list, tuple)):
+        return [_json_clean(v) for v in x]
+    if isinstance(x, np.bool_):
+        return bool(x)
+    if isinstance(x, np.integer):
+        return int(x)
+    if isinstance(x, (float, np.floating)):
+        return float(x) if np.isfinite(x) else None
+    return x
 
 
 def main() -> None:
@@ -298,9 +405,9 @@ def main() -> None:
         fetch(a.tap)
     elif a.cmd == "score":
         r = score(pd.read_csv(FROZEN_FILE), pd.read_parquet(DR4_DIR / "neighbourhood.parquet"),
-                  pd.read_parquet(DR4_DIR / "orbits.parquet"))
+                  pd.read_parquet(DR4_DIR / "orbits.parquet"), outcomes_file=RESULTS_FILE.with_name("dr4_outcomes.csv"))
         RESULTS_FILE.parent.mkdir(exist_ok=True)
-        RESULTS_FILE.write_text(json.dumps(r, indent=1, default=float))
+        RESULTS_FILE.write_text(json.dumps(_json_clean(r), indent=1, allow_nan=False))
         print(f"wrote {RESULTS_FILE}")
     else:
         rehearse()
