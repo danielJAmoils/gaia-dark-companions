@@ -19,7 +19,7 @@ which DR3 orbits were real. The plan, outcomes and metrics are fixed in
   and has not been modified since.
 - Changes made after the freeze are listed, with dates, in Sect. 9 of the
   preregistration. Sects. 9.1 and 9.2 add exploratory analyses for giant stars.
-- Scoring against DR4 has not been run yet.
+- Scored against DR4 on 3 December 2026 (`results/dr4_scoring.json`, SHA-256 `e693728d…bd83aa`; per-source outcomes in `results/dr4_outcomes.csv`). Primary result (3σ outcome, 167,757 sources): 15.4% of DR3 orbits not confirmed; AUC of the primary classifier 0.560 [0.557, 0.564], of DR3 `significance` 0.517 [0.513, 0.521], of the Simon et al. cut 0.568 [0.565, 0.571]. Interpretation and exploratory analyses are in `PROGRESS.md`.
 
 ## Pre-DR4 notes
 

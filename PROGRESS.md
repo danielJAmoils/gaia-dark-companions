@@ -5,6 +5,20 @@ and why, and the next steps.
 
 ---
 
+## 2026-12-03 (~13:20 UTC): FINAL PREREGISTERED DR4 RESULT committed (results/dr4_scoring.json, results/dr4_outcomes.csv)
+- SHA-256: dr4_scoring.json e693728d96cf850fcf76c5b7b49f2fc38a4e40b00467e41536bbcd86bbad83aa;
+  dr4_outcomes.csv e286ac1eafcafd0cba0d31f95432ecdebfb41ef18d10ab10ee636b5ffa2c99e0. n_boot = 2000.
+- Point estimates are identical to the preliminary run. Primary (3 sigma): Y1 141,896, Y0 25,861 (15.4%).
+  AUC primary 0.5601 [0.5565, 0.5638]; gbt_tail 0.5946 [0.5911, 0.5983]; significance 0.5169 [0.5132, 0.5206];
+  Simon cut 0.5679 [0.5648, 0.5710]; v2feat 0.5549; logistic (post hoc) 0.5420.
+  Primary - significance +0.0433 [0.0415, 0.0450]; primary - Simon -0.0078 [-0.0122, -0.0034].
+  Y2: 797 / 425 / 122 excl; candidate_score AUC 0.5958 [0.5627, 0.6267]; top-50 0.755 (49 defined).
+  Sensitivity runs consistent (5 sigma: primary 0.600; main table only: 0.560). Hypotheses: H3 supported (p_Holm 0.014),
+  H9 opposite direction (p_Holm 0.014), the rest n.s. 9.2: Y2 with m1_cal 245 (148-314) vs 399 with the frozen M1.
+- A first full run crashed at the end (results/ dir not created before writing the outcomes file); fixed (f2bbf7b), rerun.
+- Vetting of new DR4 candidates (exploratory) stage 1: 181,474 DR4 orbits with f_M >= 0.2; 18,890 with frozen-method
+  m2_dark >= 1.3 and 20,580 giants beyond the MS table -> 39,470 to stage 2 (IR / giant calibration / flags / X-ray).
+
 ## 2026-12-03: KIC 10267850 (2127900555635640832): other data
 - DR4 all_source_rvs: 44 RV transits, fraction_double_lined = 0.0 (no second set of lines in any transit),
   fraction_emission_lines 0; vbroad 18.5 +/- 2.5 km/s (slow rotator); RV range -10.0 to +36.7 km/s (consistent with
