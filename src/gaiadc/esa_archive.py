@@ -64,5 +64,13 @@ def run(query: str, upload=None, upload_name: str = "ids"):
         tmp = pathlib.Path(tempfile.mkdtemp()) / f"{upload_name}.xml"
         upload.write(tmp, format="votable", overwrite=True)
         kw = {"upload_resource": str(tmp), "upload_table_name": upload_name}
-    job = _retry(lambda: g.launch_job_async(query, dump_to_file=False, **kw))
+    def attempt():
+        global _LOGGED_IN
+        try:
+            return gaia().launch_job_async(query, dump_to_file=False, **kw)
+        except Exception as e:
+            if "401" in str(e):          # session expired during a long run: log in again, then retry
+                _LOGGED_IN = False
+            raise
+    job = _retry(attempt)
     return _to_dataframe(job.get_results())

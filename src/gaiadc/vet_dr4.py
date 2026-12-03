@@ -180,7 +180,14 @@ def fetch_dr3_side(dr3_ids, use_esa: bool = False, with_ir: bool = True) -> pd.D
          "FROM TAP_UPLOAD.ids AS u JOIN gaiadr3.gaia_source AS g ON g.source_id = u.source_id")
     if use_esa:
         from gaiadc import esa_archive
-        parts = [esa_archive.run(q, upload=Table({"source_id": ids[k:k + 5000]})) for k in range(0, len(ids), 5000)]
+        parts = []
+        for k in range(0, len(ids), 5000):          # per-chunk cache so a restart resumes
+            f = OUT_DIR / "phot_parts" / f"phot_{k // 5000:03d}.parquet"
+            f.parent.mkdir(parents=True, exist_ok=True)
+            if not f.exists():
+                esa_archive.run(q, upload=Table({"source_id": ids[k:k + 5000]})).to_parquet(f)
+            parts.append(pd.read_parquet(f))
+            print(f"[vet] DR3 photometry {min(k + 5000, len(ids))}/{len(ids)}", flush=True)
     else:
         parts = [svc.run_sync(q, uploads={"ids": Table({"source_id": ids[k:k + 5000]})}, maxrec=6000).to_table().to_pandas()
                  for k in range(0, len(ids), 5000)]
