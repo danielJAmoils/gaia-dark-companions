@@ -5,6 +5,34 @@ and why, and the next steps.
 
 ---
 
+## 2026-12-03 (~05:00-06:30 UTC): DR4 scored (preliminary, n_boot=100; full run in progress); audit; failure breakdown
+- FETCH (ESA archive, authenticated): 168,064/168,065 frozen sources matched; 160,832 with a DR4 astrometric orbit
+  (main+supp; 160,274 main only). Thiele-Innes EMPTY for all DR4 Orbital/AstroSpectroSB1 rows (only OrbitalAlternative
+  has them): the 9.3 fix was essential.
+- PRELIMINARY PREREGISTERED RESULT (3 sigma, primary sample): Y0 = 15.4%. AUC: primary 0.560, gbt_tail 0.595, Simon cut 0.568,
+  significance 0.517. Primary - significance = +0.043 (outside the stated |dAUC| < 0.03 expectation); primary - Simon = -0.008.
+  Top-50 confirmed: primary 0.96, significance 0.90 (base 0.85). Y2: 797 survive / 425 not (122 excl), candidate_score
+  AUC 0.60; 9.2: calibrated giants surviving 399 (frozen M1) -> 245 (m1_cal; 148-314). H3 supported (p_Holm 0.014);
+  H9 significant in the OPPOSITE direction; others n.s. 2-3 Msun bin: all scores AUC < 0.5. Final numbers = the full run.
+- AUDIT: DR3 a0 and P inputs reproduce raw DR3 to 5e-6; median DR4/DR3 P 1.0003, a0 0.997 (sig > 20, P < 800 d); 12
+  random failures inspected: genuine changes. Normalised DR3-DR4 differences: robust sigma 1.48 (P), 1.19 (a0) ->
+  DR3 errors underestimated ~1.5x (AstroSpectroSB1 1.6x). This CONTRADICTS Arenou+2026 ("uncertainties look correctly
+  estimated") and agrees with our Kepler-PM hint (sqrt(2)). The failure rate is flat (11-13%) across significance deciles.
+- FAILURE BREAKDOWN (exploratory, categories defined post hoc), 18,646 failures with a DR4 orbit: long period (P3 > 0.65 x
+  1038 d; DR4 periods a median 24% longer) 52%; passes with DR3 errors x1.48 27%; small change (<2% P, <5% a0) 10%;
+  large change at short/intermediate P 9%; aliases (yearly/precession/x2) 2%.
+  7,215 with no DR4 astrometric orbit: 811 reappear in nss_acceleration_astro / nss_multiple_orbits (incl. _supp);
+  1,840 have DR4 SB1/EB/VIMO solutions. Vanish rate by P3: 9% (<100 d), 11% (100-300 d), 6% (300-430 d), 2.5-3% (>430 d).
+- LOOSENED OUTCOMES (exploratory): errors x1.48/x1.19 -> primary AUC 0.59; 5 sigma 0.60; relative |dP/P|<10%,
+  |da0/a0|<20% -> primary 0.77, significance 0.75, Simon 0.62; presence only (DPAC-like) -> 0.54. The vetting predicts
+  "roughly right" orbits fairly well; not error-bar-level agreement, and not disappearance. P3 > 730 d: only 65% agree within 10%/20%.
+- DR4 BLACK HOLES vs DR3 (gaiadr4.bh_two_body_orbit, 126 rows; 26 solid / 29 uncertain / 71 refuted; all matched to DR3):
+  of the 26 solid BHs only BH1 and BH2 had DR3 orbits and 1 (BH26) a DR3 Acceleration9 solution; but 23/26 had DR3
+  RUWE > 1.4 (median 2.64) -> DR3 "saw" the wobble but published no NSS solution. Includes short periods (BH17 21.7 d,
+  BH22 104 d, BH11 164 d, BH21 173 d), so not only long-period. Solid BHs: median G ~15, fainter than typical DR3 orbits.
+  One refuted DR4 candidate is in our frozen file: DR3 P = 262 d vs DR4 39.7 d, refuted for "bad bootstrap"; its frozen
+  score_primary was 0.81.
+
 ## 2026-12-03: FIRST DR4 RESULTS (spot checks via the ESA archive, authenticated; data/dr4_spot_checks.csv)
 - ESA archive login via gaiadc.esa_archive (credentials in the gitignored .env; never printed). DR4 kept the DR3 source_id
   for all 4 checked stars (dr3_neighbourhood dG ~0.01-0.02, sep 0.3-2.7 mas).
