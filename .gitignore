@@ -22,3 +22,6 @@ Thumbs.db
 # Paper PDFs are kept locally (copyright, repo size); papers/REFERENCES.md is committed.
 papers/*.pdf
 notes/
+
+# credentials (never commit)
+.env
