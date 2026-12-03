@@ -56,7 +56,15 @@ def _run_chunk(svc, q, up, maxrec, path, retries: int = 4):
         try:
             with warnings.catch_warnings():
                 warnings.simplefilter("error", DALOverflowWarning)
-                part = _to_dataframe(svc.run_sync(q, uploads={"ids": up}, maxrec=maxrec).to_table())
+                if k == 0:
+                    res = svc.run_sync(q, uploads={"ids": up}, maxrec=maxrec)
+                else:   # after a failure use an async job, as the busy server itself recommends
+                    job = svc.submit_job(q, uploads={"ids": up}, maxrec=maxrec)
+                    job.run()
+                    job.wait(phases=["COMPLETED", "ERROR", "ABORTED"], timeout=900)
+                    job.raise_if_error()
+                    res = job.fetch_result()
+                part = _to_dataframe(res.to_table())
             if len(part) >= maxrec:
                 raise RuntimeError(f"{len(part)} rows = maxrec {maxrec}: result may be truncated")
             part.to_parquet(path, index=False)
