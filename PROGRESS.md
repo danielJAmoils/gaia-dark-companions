@@ -5,6 +5,26 @@ and why, and the next steps.
 
 ---
 
+## 2026-12-03 (~03:00 UTC): literature novelty check (agent; arXiv IDs below read by the agent, abstract/HTML as stated)
+- Claim 1 (DR3->DR4 benchmark): no published DR3->DR4 recovery fraction, and no test of which DR3 metrics predict it, in
+  Fabricius+2026 "DR4 Catalogue validation" (arXiv:2612.02792, mostly read) or Sahlmann+2026 (arXiv:2612.02820, only the
+  4 retracted DR3 planets). NOT yet read: Arenou+ "DR4 Astrometric binaries" (SharePoint only), the main remaining overlap
+  risk. Precedent for "preregistered before DR4": Cetin 2026 (arXiv:2612.02630; partial-orbit mass limits, not a DR3->DR4 test).
+- CORRECTION (a0/a1 flag novelty): Gaia DR3 binary_masses already gives per-object, Gaia-only flux ratios for ~17,578
+  AstroSpectroSB1+M1 systems from the same a0-vs-a1 comparison (Arenou+2023 Sect. 5.1, main-sequence M1 only). Our
+  novelty is at most the error-propagated population analysis and its use as a vetting flag. Sandave & Garani 2026
+  (arXiv:2609.24321) fix the flux ratio and list testing it as future work.
+- CORRECTION (niche idea 1): Dholakia, Murphy+2024 (arXiv:2410.19729, TESS PM catalogue) did a joint pulsation-timing +
+  Hipparcos fit and explicitly propose extending it to the Murphy 2018 Kepler sample with DR4. Holl+2023 compared one PM
+  binary (KIC 7917485) with DR3. So pulsation timing x DR4 is ANNOUNCED by the main PM group: not unclaimed.
+- QUALIFICATION (FLAME): Creevey+2026 DR4 FLAME (arXiv:2607.00264) report DR4 FLAME giant masses ~-7% vs APOKASC-2 (not
+  verified by me). Re-checked our DR3 result: for 6,068 APOKASC-3 giants, DR3 radius_flame/R_seis = 0.978 (cross-match
+  and luminosities fine) but mass_flame/M_seis = 2.11 with corr 0.13. So the claim is "DR3 published mass_flame is ~2x
+  too high for giants"; DR4 FLAME may fix it. To test on APOKASC with DR4 data.
+- Claims 3-5: sample-level DR3-vs-PM comparison, MS-relation giant bias in the dark-companion context, and a sample-level
+  eROSITA wind-accretion test were not found (closest: Cappelluti+2024 BH3 wind accretion, arXiv:2406.07602). KIC 3975085:
+  nothing found, but SIMBAD/ADS were unavailable to the agent.
+
 ## 2026-12-02/03: DR4 checklist steps 1-2 on ARI; nss_two_body_orbit_supp decision (prereg 9.4)
 - Frozen hash re-verified (ec3c5d32...). ARI serves 58 gaiadr4 tables (bh_two_body_orbit not yet there).
 - Schema check: every column/table used exists with the assumed units; no schema deviation.
