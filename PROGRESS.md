@@ -5,6 +5,16 @@ and why, and the next steps.
 
 ---
 
+## 2026-12-03: KIC 10267850 (2127900555635640832): other data
+- DR4 all_source_rvs: 44 RV transits, fraction_double_lined = 0.0 (no second set of lines in any transit),
+  fraction_emission_lines 0; vbroad 18.5 +/- 2.5 km/s (slow rotator); RV range -10.0 to +36.7 km/s (consistent with
+  K ~19); RVS atmospheric parameters Teff 6360 K, logg 3.70, [Fe/H] -0.36 (vs DR3 GSP-Spec 7019 K, logg 4.18: the M1
+  systematic); 5 transits deblended (a neighbour in the RVS window). Supports a dark (or very faint) companion.
+- No detection in 4XMM-DR13, 2SXPS, CSC 2.1 or 2RXS (detection catalogues only; observation coverage not checked).
+  Not in eROSITA-DE (l ~ 79 deg). Not in LAMOST MRS DR11 or SB9; APOGEE DR17 allStar row present. GALEX not checked
+  (the VizieR table IDs tried were wrong).
+- Missing: a high-resolution optical spectrum (single-lined confirmation, M1).
+
 ## 2026-12-03 (~05:00-06:30 UTC): DR4 scored (preliminary, n_boot=100; full run in progress); audit; failure breakdown
 - FETCH (ESA archive, authenticated): 168,064/168,065 frozen sources matched; 160,832 with a DR4 astrometric orbit
   (main+supp; 160,274 main only). Thiele-Innes EMPTY for all DR4 Orbital/AstroSpectroSB1 rows (only OrbitalAlternative
