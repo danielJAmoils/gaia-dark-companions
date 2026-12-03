@@ -11,6 +11,9 @@ and why, and the next steps.
 - nss_two_body_orbit_supp ("supplementary sources ... detected as missing from the main catalogue table"), ~37,600
   astrometric solutions. User decision: the primary analysis uses main + _supp; main-only is the sensitivity run
   `sens_main_table_only`. Recorded in prereg 9.4 BEFORE any DR4 outcome was computed (no DR4 data for frozen sources yet).
+- DR4-day bug: query._to_dataframe used select_dtypes(include=["str"]), which raises in pandas 3 on every TAP result
+  ("numpy string dtypes are not allowed"). The rehearsal never runs the real fetch (review finding 12), so it was missed.
+  Fixed (per-column dtype check) with a test, before any DR4 data were saved. Not used in building the frozen file.
 - Code: fetch queries both tables (orbit_table tag); score() adds the sensitivity variant; vet_dr4 queries both. Test added;
   rehearsal passes; full suite passes.
 

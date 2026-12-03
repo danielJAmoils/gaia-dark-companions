@@ -84,8 +84,11 @@ def build_gs_upload_adql() -> str:
 def _to_dataframe(table) -> pd.DataFrame:
     """astropy Table -> pandas, decoding any byte-string columns."""
     df = table.to_pandas()
-    for c in df.select_dtypes(include=["object", "str"]).columns:  # VARCHAR may be bytes
-        df[c] = df[c].map(lambda x: x.decode() if isinstance(x, bytes) else x)
+    # VARCHAR may arrive as bytes. Check each column directly: select_dtypes(include=["str"]) raises
+    # "numpy string dtypes are not allowed" in pandas 3 (found on DR4 day, 3 Dec 2026).
+    for c in df.columns:
+        if df[c].dtype == object or pd.api.types.is_string_dtype(df[c].dtype):
+            df[c] = df[c].map(lambda x: x.decode() if isinstance(x, bytes) else x)
     return df
 
 

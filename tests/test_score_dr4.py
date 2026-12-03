@@ -263,3 +263,16 @@ def test_supp_table_rows_count_in_primary_but_not_in_main_only():
     m_main = sc.prepare_dr4_orbits(raw[raw.orbit_table.ne("supp")], sc.match_dr4(neigh))
     y = sc.orbit_outcome(dr3, m_main, pd.Series(True, index=dr3.index))
     assert y.loc[1] == 1.0 and y.loc[2] == 0.0
+
+
+def test_to_dataframe_decodes_bytes_and_keeps_numeric():
+    """DR4-day bug (3 Dec 2026): select_dtypes(include=['str']) raised in pandas 3 on every TAP result."""
+    from astropy.table import Table
+    from gaiadc.query import _to_dataframe
+    t = Table({"source_id": np.array([1, 2], dtype=np.int64), "x": np.array([1.0, 2.0], dtype=np.float32),
+               "solution_type": np.array([b"Orbital", b"AstroSpectroSB1"])})
+    df = _to_dataframe(t)
+    assert df.solution_type.tolist() == ["Orbital", "AstroSpectroSB1"]
+    assert df.source_id.dtype == np.int64
+    num = _to_dataframe(Table({"a": np.array([1.0], dtype=np.float32)}))   # all-numeric result must not raise
+    assert len(num) == 1
