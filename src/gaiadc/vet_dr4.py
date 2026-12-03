@@ -244,6 +244,7 @@ def main() -> None:
     ap.add_argument("--tap", required=True)
     ap.add_argument("--fm-min", type=float, default=0.2)
     ap.add_argument("--m2-stage2", type=float, default=1.3)
+    ap.add_argument("--giant-fm-min", type=float, default=0.4)
     ap.add_argument("--xray", action="store_true")
     a = ap.parse_args()
     esa = a.tap == "esa"
@@ -262,9 +263,12 @@ def main() -> None:
         d3 = fetch_dr3_side(o.dr3_source_id, use_esa=esa, with_ir=False)
         d3.to_parquet(phot_cache)
     t = vet(o.merge(d3, on="dr3_source_id", how="left"))
-    sel = (t.m2_dark >= a.m2_stage2) | (t.m1_ms.isna() & (t.dm_ms < gm.GIANT_DM_MS))
-    print(f"[vet] stage 1 done: m2_dark >= {a.m2_stage2}: {int((t.m2_dark >= a.m2_stage2).sum())}; "
-          f"giants beyond the MS table: {int((t.m1_ms.isna() & (t.dm_ms < gm.GIANT_DM_MS)).sum())}; stage 2: {int(sel.sum())}", flush=True)
+    # dwarfs: frozen-method m2 >= threshold. Giants (dm_ms < -2, on or off the MS table): require f_M >= 0.4 Msun,
+    # the f_M of a 1.3 Msun dark companion around a 1.0 Msun primary (calibrated giant M1 ~1.0-1.5; 3 Dec 2026).
+    giant = t.dm_ms < gm.GIANT_DM_MS
+    sel = (~giant & (t.m2_dark >= a.m2_stage2)) | (giant & (t.f_m >= a.giant_fm_min))
+    print(f"[vet] stage 1 done: dwarfs m2_dark >= {a.m2_stage2}: {int((~giant & (t.m2_dark >= a.m2_stage2)).sum())}; "
+          f"giants f_M >= {a.giant_fm_min}: {int((giant & (t.f_m >= a.giant_fm_min)).sum())}; stage 2: {int(sel.sum())}", flush=True)
     t.to_parquet(OUT_DIR / "dr4_stage1.parquet")
     s2 = t[sel][list(o.columns) + [c for c in d3.columns if c != "dr3_source_id"]].copy()
     ids = np.unique(s2.dr3_source_id.dropna().astype("int64"))
