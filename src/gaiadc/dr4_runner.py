@@ -52,6 +52,11 @@ def _run_chunk(svc, q, up, maxrec, path, retries: int = 4):
     from gaiadc.query import _to_dataframe
     if path.exists():
         return pd.read_parquet(path)
+    if svc == "esa":     # authenticated ESA archive (async job, own queue); see gaiadc.esa_archive
+        from gaiadc import esa_archive
+        part = esa_archive.run(q, upload=up, upload_name="ids")
+        part.to_parquet(path, index=False)
+        return part
     for k in range(retries):
         try:
             with warnings.catch_warnings():
@@ -87,7 +92,7 @@ def fetch(tap_url: str, chunk: int = 5000) -> None:
     parts_dir = DR4_DIR / "parts"
     parts_dir.mkdir(exist_ok=True)
     ids = np.sort(pd.read_csv(FROZEN_FILE, usecols=["source_id"]).source_id.to_numpy(np.int64))
-    svc = pyvo.dal.TAPService(tap_url)
+    svc = "esa" if tap_url == "esa" else pyvo.dal.TAPService(tap_url)
     parts = []
     for k in range(0, len(ids), chunk):
         up = Table({"dr3_source_id": ids[k:k + chunk]})
