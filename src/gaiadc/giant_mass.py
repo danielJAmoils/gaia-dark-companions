@@ -88,7 +88,7 @@ ARI_TAP = "https://gaia.ari.uni-heidelberg.de/tap"
 IRSA_TAP = "https://irsa.ipac.caltech.edu/TAP"
 
 
-def fetch_ir_photometry(source_ids, cache, chunk: int = 1000) -> pd.DataFrame:
+def fetch_ir_photometry(source_ids, cache, chunk: int = 1000, use_esa: bool = False) -> pd.DataFrame:
     """2MASS J,H,Ks and AllWISE W2 for Gaia DR3 source_ids.
 
     Identity comes from Gaia's own cross-match (gaiadr3.tmass_psc_xsc_best_neighbour,
@@ -118,8 +118,12 @@ def fetch_ir_photometry(source_ids, cache, chunk: int = 1000) -> pd.DataFrame:
     for name, q in queries.items():
         parts = []
         for k in range(0, len(ids), 5000):
-            parts.append(ari.run_sync(q, uploads={"ids": Table({"source_id": ids[k:k + 5000]})},
-                                      maxrec=10_000).to_table().to_pandas())
+            up = Table({"source_id": ids[k:k + 5000]})
+            if use_esa:     # authenticated ESA archive (same gaiadr3 tables); see gaiadc.esa_archive
+                from gaiadc import esa_archive
+                parts.append(esa_archive.run(q, upload=up))
+            else:
+                parts.append(ari.run_sync(q, uploads={"ids": up}, maxrec=10_000).to_table().to_pandas())
         got[name] = pd.concat(parts, ignore_index=True)
         print(f"[ir] ARI {name}: {len(got[name])} rows", flush=True)
     pos = (got["gs"].merge(got["tm"].drop_duplicates("source_id"), on="source_id", how="left")

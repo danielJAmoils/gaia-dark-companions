@@ -138,12 +138,22 @@ def fetch_dr4(tap_url: str, fm_min: float, sig_min: float = 5.0) -> pd.DataFrame
     from astropy.table import Table
     from gaiadc import dr4_runner as dr
     from gaiadc import score_dr4 as sc
-    svc = pyvo.dal.TAPService(tap_url)
+    esa = tap_url == "esa"
+    if esa:
+        from gaiadc import esa_archive
+        run = lambda q, up=None: esa_archive.run(q, upload=up)
+    else:
+        svc = pyvo.dal.TAPService(tap_url)
+        def run(q, up=None):
+            if up is None:
+                job = svc.submit_job(q, maxrec=2_000_000)
+                job.run(); job.wait(phases=["COMPLETED", "ERROR", "ABORTED"], timeout=7200); job.raise_if_error()
+                return job.fetch_result().to_table().to_pandas()
+            return svc.run_sync(q, uploads={"ids": up}, maxrec=10 * len(up) + 10).to_table().to_pandas()
     parts = []
     for tag, table in dr.ORBIT_TABLES.items():       # main table and nss_two_body_orbit_supp (Sect. 9.4)
-        job = svc.submit_job(build_query(fm_min, sig_min, table), maxrec=2_000_000)
-        job.run(); job.wait(phases=["COMPLETED", "ERROR", "ABORTED"], timeout=7200); job.raise_if_error()
-        parts.append(job.fetch_result().to_table().to_pandas().assign(orbit_table=tag))
+        parts.append(run(build_query(fm_min, sig_min, table)).assign(orbit_table=tag))
+        print(f"[vet] {tag}: {len(parts[-1])} orbits", flush=True)
     o = pd.concat(parts, ignore_index=True)
     for c in o.select_dtypes(include=["object"]).columns:
         o[c] = o[c].map(lambda v: v.decode() if isinstance(v, bytes) else v)
@@ -151,14 +161,14 @@ def fetch_dr4(tap_url: str, fm_min: float, sig_min: float = 5.0) -> pd.DataFrame
     ids = Table({"source_id": o.source_id.astype("int64").to_numpy()})
     q = ("SELECT n.source_id, n.dr3_source_id, n.angular_distance, n.magnitude_difference FROM TAP_UPLOAD.ids AS u "
          f"JOIN {dr.NEIGH_TABLE} AS n ON n.source_id = u.source_id")
-    neigh = svc.run_sync(q, uploads={"ids": ids}, maxrec=10 * len(o) + 10).to_table().to_pandas()
+    neigh = run(q, ids)
     # sc.match_dr4 returns one DR4 counterpart per DR3 source (index = DR3 id, column 'dr4_source_id')
     m = sc.match_dr4(neigh).reset_index()
     m.columns = ["dr3_source_id", "source_id"] + list(m.columns[2:])
     return o.merge(m[["source_id", "dr3_source_id"]], on="source_id", how="left")
 
 
-def fetch_dr3_side(dr3_ids) -> pd.DataFrame:
+def fetch_dr3_side(dr3_ids, use_esa: bool = False) -> pd.DataFrame:
     import pyvo
     from astropy.table import Table
     from gaiadc import giant_mass as gm
@@ -166,14 +176,19 @@ def fetch_dr3_side(dr3_ids) -> pd.DataFrame:
     svc = pyvo.dal.TAPService(gm.ARI_TAP)
     q = ("SELECT u.source_id, g.ra, g.dec, g.phot_g_mean_mag, g.bp_rp, g.ag_gspphot, g.ebpminrp_gspphot, g.ruwe "
          "FROM TAP_UPLOAD.ids AS u JOIN gaiadr3.gaia_source AS g ON g.source_id = u.source_id")
-    parts = [svc.run_sync(q, uploads={"ids": Table({"source_id": ids[k:k + 5000]})}, maxrec=6000).to_table().to_pandas()
-             for k in range(0, len(ids), 5000)]
+    if use_esa:
+        from gaiadc import esa_archive
+        parts = [esa_archive.run(q, upload=Table({"source_id": ids[k:k + 5000]})) for k in range(0, len(ids), 5000)]
+    else:
+        parts = [svc.run_sync(q, uploads={"ids": Table({"source_id": ids[k:k + 5000]})}, maxrec=6000).to_table().to_pandas()
+                 for k in range(0, len(ids), 5000)]
     ph = pd.concat(parts, ignore_index=True)
     # the cache is keyed on the exact ID list: fetch_ir_photometry returns any existing cache file as is
     import hashlib
     key = hashlib.sha1(ids.tobytes()).hexdigest()[:12]
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    ir = gm.fetch_ir_photometry(ids, OUT_DIR / f"ir_photometry_{key}.parquet")[["source_id", "j_m", "h_m", "k_m", "w2mpro"]]
+    ir = gm.fetch_ir_photometry(ids, OUT_DIR / f"ir_photometry_{key}.parquet", use_esa=use_esa)[
+        ["source_id", "j_m", "h_m", "k_m", "w2mpro"]]
     return ph.merge(ir, on="source_id", how="left").rename(columns={"source_id": "dr3_source_id"})
 
 
@@ -208,7 +223,7 @@ def main() -> None:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     o = fetch_dr4(a.tap, a.fm_min)
     o.to_parquet(OUT_DIR / "dr4_highfm_orbits.parquet")
-    d3 = fetch_dr3_side(o.dr3_source_id)
+    d3 = fetch_dr3_side(o.dr3_source_id, use_esa=(a.tap == "esa"))
     t = o.merge(d3, on="dr3_source_id", how="left")
     t = vet(t, gm.reference_ir())
     t = t.merge(known_lists(), on="dr3_source_id", how="left")
