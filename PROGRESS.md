@@ -5,6 +5,24 @@ and why, and the next steps.
 
 ---
 
+## 2026-12-03: FIRST DR4 RESULTS (spot checks via the ESA archive, authenticated; data/dr4_spot_checks.csv)
+- ESA archive login via gaiadc.esa_archive (credentials in the gitignored .env; never printed). DR4 kept the DR3 source_id
+  for all 4 checked stars (dr3_neighbourhood dG ~0.01-0.02, sep 0.3-2.7 mas).
+- Sanity: BH1 DR4 P = 185.33 +/- 0.14 d (lit. ~185.6); BH2 DR4 Orbital P = 1276.9 d (El-Badry+2023b 1276.7) and
+  DR4 SB1 K = 25.3 +/- 1.7 km/s (measured 25.23).
+- KIC 3975085 (phase2/CASE_KIC3975085_PRE_DR4.md):
+  * P2 (decisive, a0 sin i < 1.79 AU expected ~1.2-1.4) CONFIRMED: DR4 a0 sin i = 1.248 +/- 0.018 AU, a0/a1 = 0.697 +/- 0.010.
+    The photocentre moves 30% less than the pulsating star -> the companion is LUMINOUS, not a dark mass-gap object.
+  * P1 (amended to P ~900-1010 d) FAILED: DR4 P = 843.9 +/- 2.1 d, e = 0.127. Neither Murphy (921) nor our re-fit (995)
+    matches; DR3 gave 794 +/- 20. Possible causes to check: a hierarchical triple (timing and photocentre tracing different
+    motions), or bias in the DR4 or Kepler period. Unresolved.
+- KIC 10267850 (2127900555635640832; PROGRESS 27 Nov "DR4 epoch RVs should settle it"):
+  * DR4 SB1 K = 19.17 +/- 0.77 km/s: 1.5 sigma from Gaia DR3 (20.3), 3.6 sigma from the 3-visit APOGEE value (16.4).
+  * Independent DR4 astrometric orbit (Orbital, P 302.5 d) vs the DR4 SB1 orbit: a0 sin i / a1 sin i = 1.02 +/- 0.04, so
+    CONSISTENT WITH A DARK COMPANION.
+  * M2 (dark, from the RV orbit + DR4 inclination 63.2 deg) = 1.34 [1.26, 1.42] (M1 1.5) to 1.38 [1.30, 1.46] (M1 1.6) Msun:
+    a massive white dwarf or a neutron star. Remains a strong candidate; M1 is the main systematic.
+
 ## 2026-12-03: READ Arenou+2026 "Gaia DR4: Astrometric Binary Processing" (DR4-DPACP-216; PDF from the user, papers/)
 - Sect. 3.3 "Astrometric binaries, from Gaia DR3 to Gaia DR4" PUBLISHES the bare DR3->DR4 statistic (expected, see review):
   ~158,000 DR3 Orbital+AstroSpectroSB1 orbits are in common with DR4; "about 11 000 i.e. 6.5% of the Gaia DR3 orbits appear
