@@ -149,7 +149,23 @@ def fetch_ir_photometry(source_ids, cache, chunk: int = 1000, use_esa: bool = Fa
             s = sel.iloc[k:k + chunk]
             up = Table({"source_id": s["source_id"].to_numpy(np.int64),
                         "ra_in": s["ra2000"].to_numpy(), "dec_in": s["dec2000"].to_numpy()})
-            rows.append(irsa.run_sync(q, uploads={"u": up}, maxrec=20 * chunk).to_table().to_pandas())
+            part_f = cache.parent / (cache.stem + "_parts") / f"{name}_{k // chunk:04d}.parquet"
+            part_f.parent.mkdir(parents=True, exist_ok=True)
+            if part_f.exists():
+                rows.append(pd.read_parquet(part_f))
+            else:
+                import time
+                for attempt in range(6):        # IRSA drops connections under load: retry with backoff
+                    try:
+                        part = irsa.run_sync(q, uploads={"u": up}, maxrec=20 * chunk).to_table().to_pandas()
+                        break
+                    except Exception as e:
+                        if attempt == 5:
+                            raise
+                        print(f"[ir] IRSA retry {attempt + 1}: {str(e)[:80]}", flush=True)
+                        time.sleep(20 * (attempt + 1))
+                part.to_parquet(part_f, index=False)
+                rows.append(part)
             print(f"[ir] IRSA {name}: {k + len(s)}/{len(sel)}", flush=True)
         r = pd.concat(rows, ignore_index=True)
         r["designation"] = r["designation"].astype("string").str.strip()
