@@ -5,6 +5,15 @@ and why, and the next steps.
 
 ---
 
+## 2026-12-02/03: DR4 checklist steps 1-2 on ARI; nss_two_body_orbit_supp decision (prereg 9.4)
+- Frozen hash re-verified (ec3c5d32...). ARI serves 58 gaiadr4 tables (bh_two_body_orbit not yet there).
+- Schema check: every column/table used exists with the assumed units; no schema deviation.
+- nss_two_body_orbit_supp ("supplementary sources ... detected as missing from the main catalogue table"), ~37,600
+  astrometric solutions. User decision: the primary analysis uses main + _supp; main-only is the sensitivity run
+  `sens_main_table_only`. Recorded in prereg 9.4 BEFORE any DR4 outcome was computed (no DR4 data for frozen sources yet).
+- Code: fetch queries both tables (orbit_table tag); score() adds the sensitivity variant; vet_dr4 queries both. Test added;
+  rehearsal passes; full suite passes.
+
 ## 2026-12-02 (~15:00-15:30 UTC, DR4 released): first post-DR4 information (the DPAC BH paper only; no DR4 archive data yet)
 - ESA archive live but anonymous TAP queue full (HTTP 429); ARI mid-reload (gaiadr3 tables temporarily unlisted).
 - Gaia Collaboration, Mazeh et al. 2026 (A&A, "Gaia DR4: Dormant black holes discovered in binaries"; PDF supplied by the user):

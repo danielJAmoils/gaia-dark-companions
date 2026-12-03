@@ -26,6 +26,10 @@ from gaiadc.paths import DATA_DIR, PREDICTIONS_DIR, REPO_ROOT
 DR4_DIR = DATA_DIR / "dr4"
 NEIGH_TABLE = "gaiadr4.dr3_neighbourhood"
 ORBIT_TABLE = "gaiadr4.nss_two_body_orbit"
+# Sect. 9.4 (2 Dec 2026, after DR4 release, before any outcome was computed): the DR4 orbit catalogue also has
+# nss_two_body_orbit_supp ("supplementary sources having an orbital two-body solution, that were detected as missing
+# from the main catalogue table"). Primary analysis uses both; main-table-only is a sensitivity run.
+ORBIT_TABLES = {"main": "gaiadr4.nss_two_body_orbit", "supp": "gaiadr4.nss_two_body_orbit_supp"}
 FROZEN_FILE = PREDICTIONS_DIR / "dr3_frozen.csv"
 RESULTS_FILE = REPO_ROOT / "results" / "dr4_scoring.json"
 
@@ -88,12 +92,14 @@ def fetch(tap_url: str, chunk: int = 5000) -> None:
     dr4_ids = np.unique(neigh.source_id.to_numpy(np.int64))
     cols = ", ".join(f"o.{c}" for c in sc.DR4_COLUMNS.values() if c != "source_id")
     parts = []
-    for k in range(0, len(dr4_ids), chunk):
-        up = Table({"source_id": dr4_ids[k:k + chunk]})
-        q = (f"SELECT o.source_id, {cols} FROM TAP_UPLOAD.ids AS u "
-             f"JOIN {ORBIT_TABLE} AS o ON o.source_id = u.source_id")
-        parts.append(_run_chunk(svc, q, up, 20 * chunk, parts_dir / f"orbits_{k // chunk:03d}.parquet"))
-        print(f"orbits {min(k + chunk, len(dr4_ids))}/{len(dr4_ids)}", flush=True)
+    for tag, table in ORBIT_TABLES.items():
+        for k in range(0, len(dr4_ids), chunk):
+            up = Table({"source_id": dr4_ids[k:k + chunk]})
+            q = (f"SELECT o.source_id, {cols} FROM TAP_UPLOAD.ids AS u "
+                 f"JOIN {table} AS o ON o.source_id = u.source_id")
+            part = _run_chunk(svc, q, up, 20 * chunk, parts_dir / f"orbits_{tag}_{k // chunk:03d}.parquet")
+            parts.append(part.assign(orbit_table=tag))
+            print(f"orbits[{tag}] {min(k + chunk, len(dr4_ids))}/{len(dr4_ids)}", flush=True)
     o = pd.concat(parts, ignore_index=True)
     o.to_parquet(DR4_DIR / "orbits.parquet")
     print(fetch_diagnostics(o).to_string(), flush=True)
@@ -227,18 +233,24 @@ def score(frozen: pd.DataFrame, neigh: pd.DataFrame, orbits_raw: pd.DataFrame,
     fz = frozen.set_index("source_id")
     match = sc.match_dr4(neigh)
     dr4 = sc.prepare_dr4_orbits(orbits_raw, match)
+    # Sect. 9.4: sensitivity run without nss_two_body_orbit_supp (rows without the tag count as main-table rows)
+    tab = orbits_raw["orbit_table"] if "orbit_table" in orbits_raw else pd.Series("main", index=orbits_raw.index)
+    dr4_main = sc.prepare_dr4_orbits(orbits_raw[tab.ne("supp")], match)
     matched = pd.Series(fz.index.isin(match.index), index=fz.index)
     dr3 = fz[["period", "period_error", "a0_mas", "significance"]]
     res = {"n_frozen": int(len(fz)), "n_matched": int(matched.sum()),
-           "n_dr4_orbits_matched": int(len(dr4)), "analyses": {}}
+           "n_dr4_orbits_matched": int(len(dr4)), "n_dr4_orbits_matched_main_table_only": int(len(dr4_main)),
+           "analyses": {}}
     prim = fz.in_primary_analysis.astype(bool)
     outcomes = {}
     variants = {"primary_3sigma": dict(n_sigma=3.0, no_orbit_is_zero=True),
                 "sens_2sigma": dict(n_sigma=2.0, no_orbit_is_zero=True),
                 "sens_5sigma": dict(n_sigma=5.0, no_orbit_is_zero=True),
-                "sens_no_orbit_excluded": dict(n_sigma=3.0, no_orbit_is_zero=False)}
+                "sens_no_orbit_excluded": dict(n_sigma=3.0, no_orbit_is_zero=False),
+                "sens_main_table_only": dict(n_sigma=3.0, no_orbit_is_zero=True)}
     for vname, kw in variants.items():
-        y = sc.orbit_outcome(dr3, dr4, matched, **kw)
+        dr4_v = dr4_main if vname == "sens_main_table_only" else dr4
+        y = sc.orbit_outcome(dr3, dr4_v, matched, **kw)
         block = {"n_Y1": int((y[prim] == 1).sum()), "n_Y0": int((y[prim] == 0).sum()),
                  "n_excluded_missing_dr4_inputs": int(y.attrs.get("n_orbit_missing_inputs", 0)), "auc": {}}
         outcomes[f"Y_{vname}"] = y
@@ -284,7 +296,7 @@ def score(frozen: pd.DataFrame, neigh: pd.DataFrame, orbits_raw: pd.DataFrame,
                                          + list(det.columns)].reset_index().to_dict("records")
             block["exploratory_giants"] = exploratory_giants(fz, dr4, y, prim, _load_dm_ms(), n_boot=n_boot)
         # Y2 for every variant; the 3-sigma one is the preregistered test, the others are sensitivity runs
-        block["secondary_Y2"] = secondary(fz, dr4, y, prim, n_boot=n_boot)
+        block["secondary_Y2"] = secondary(fz, dr4_v, y, prim, n_boot=n_boot)
         if vname != "primary_3sigma":
             block["secondary_Y2"]["label"] = "SENSITIVITY (Sect. 9.3)"
         res["analyses"][vname] = block

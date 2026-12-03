@@ -248,3 +248,18 @@ def test_topn_rule_ties_and_missing_outcomes():
     rank = pd.Series([2, 1, 3, 4], index=idx)
     r2 = sc.topn_confirmed_fraction(y, score, ns=(1,), rank=rank)
     assert r2[1]["fraction"] == 1.0                               # frozen rank puts id 3 first
+
+
+def test_supp_table_rows_count_in_primary_but_not_in_main_only():
+    """Sect. 9.4: an orbit present only in nss_two_body_orbit_supp counts as a DR4 orbit (primary);
+    the main-table-only sensitivity run treats it as missing (Y = 0)."""
+    from gaiadc.dr4_runner import score
+    dr3, raw, match = _toy_dr4()
+    raw["orbit_table"] = ["main", "supp"]
+    neigh = pd.DataFrame({"source_id": [11, 12], "dr3_source_id": [1, 2], "angular_distance": [1.0, 1.0],
+                          "magnitude_difference": [0.0, 0.0]})
+    m = sc.prepare_dr4_orbits(raw, sc.match_dr4(neigh))
+    assert sorted(m.index) == [1, 2]
+    m_main = sc.prepare_dr4_orbits(raw[raw.orbit_table.ne("supp")], sc.match_dr4(neigh))
+    y = sc.orbit_outcome(dr3, m_main, pd.Series(True, index=dr3.index))
+    assert y.loc[1] == 1.0 and y.loc[2] == 0.0

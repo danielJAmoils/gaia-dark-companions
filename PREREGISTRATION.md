@@ -222,3 +222,17 @@ The clarifications below were approved by the author on 2 Dec 2026 at about 05:1
    - DR3 orbits that reappear only in other DR4 tables count as Y = 0.
 
 The fetch now also stops if a TAP result reaches the row limit (possible silent truncation), caches each chunk, and prints, per solution type, which orbit parameters are filled. Any difference between the released DR4 schema and the draft is still recorded here, as after-DR4 changes.
+
+### 9.4 Added 2–3 Dec 2026, AFTER the DR4 release, BEFORE any DR4 outcome was computed: schema check and `nss_two_body_orbit_supp`
+
+**Schema check (2 Dec, ~17:40 UTC, ARI mirror).** Every table and column used by the scoring code exists in the released DR4 with the units assumed from the draft data model:
+- `gaiadr4.dr3_neighbourhood`: `source_id`, `dr3_source_id`, `angular_distance` [mas], `magnitude_difference` [mag];
+- `gaiadr4.nss_two_body_orbit`: `solution_type`, `period(_error)` [d], `semi_major_axis(_error)` [mas], `a/b/f/g_thiele_innes` [mas], `significance`, `gof`, `parallax` [mas], `inclination` [deg], `semi_amplitude_primary` [km/s].
+
+No change was needed for the schema.
+
+**New table.** The released DR4 has a table that the draft data model did not describe: `gaiadr4.nss_two_body_orbit_supp`. Its archive description reads: "supplementary sources having an orbital two-body solution, that were detected as missing from the main catalogue table". It holds about 37,600 astrometric solutions (Orbital 14,406; AstroSpectroSB1 8,778; OrbitalPoorlyConstrained 11,150; OrbitalAlternative 3,243).
+
+**Decision (made by the author, recorded before any DR4 outcome was computed).** Sect. 4 defines a DR4 orbit as an `nss_two_body_orbit` solution. Because `_supp` contains two-body orbit solutions that belong to the DR4 orbit catalogue but were left out of the main table, the **primary analysis uses both tables**. All other rules in Sects. 4 and 9.3 apply unchanged. A **sensitivity run uses the main table only** (`sens_main_table_only`), the literal reading of Sect. 4. Both are reported. The same two tables are used by the exploratory vetting of new DR4 candidates.
+
+This section was written after DR4 was released, but before any DR4 orbit or neighbourhood data were downloaded for the frozen sources.

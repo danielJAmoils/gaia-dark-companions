@@ -139,9 +139,12 @@ def fetch_dr4(tap_url: str, fm_min: float, sig_min: float = 5.0) -> pd.DataFrame
     from gaiadc import dr4_runner as dr
     from gaiadc import score_dr4 as sc
     svc = pyvo.dal.TAPService(tap_url)
-    job = svc.submit_job(build_query(fm_min, sig_min, dr.ORBIT_TABLE), maxrec=2_000_000)
-    job.run(); job.wait(phases=["COMPLETED", "ERROR", "ABORTED"], timeout=7200); job.raise_if_error()
-    o = job.fetch_result().to_table().to_pandas()
+    parts = []
+    for tag, table in dr.ORBIT_TABLES.items():       # main table and nss_two_body_orbit_supp (Sect. 9.4)
+        job = svc.submit_job(build_query(fm_min, sig_min, table), maxrec=2_000_000)
+        job.run(); job.wait(phases=["COMPLETED", "ERROR", "ABORTED"], timeout=7200); job.raise_if_error()
+        parts.append(job.fetch_result().to_table().to_pandas().assign(orbit_table=tag))
+    o = pd.concat(parts, ignore_index=True)
     for c in o.select_dtypes(include=["object"]).columns:
         o[c] = o[c].map(lambda v: v.decode() if isinstance(v, bytes) else v)
     print(f"[vet] DR4 orbits with f_M >= {fm_min}: {len(o)}", flush=True)
