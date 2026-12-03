@@ -359,3 +359,13 @@ arXiv:1308.0351 (PDF read: zasowski2013_apogee_targeting.pdf). [PDF Eq. 1] A(Ks)
 - Catalogue values only (VizieR, not the papers): Davenport 2016 ApJ 829, 23 (Kepler flares; KIC 3975085: 271 flare
   candidates); Nielsen et al. 2013 A&A 557, L10 (Prot 1.14 d); Frasca et al. 2016 A&A 594, A39 (LAMOST: A9V, Teff 7546 K,
   log g 3.85, vsini 190 +/- 54 km/s).
+
+## Gaia DR4 (added 2026-12-03)
+### Arenou F. et al. 2026, "Gaia DR4: Astrometric Binary Processing" (A&A proofs, DR4-DPACP-216; PDF supplied by the user)
+- [PDF Sect. 3.3] ~158,000 DR3 orbits (Orbital+AstroSpectroSB1) in common with DR4; ~11,000 (6.5%) of DR3 orbits "appear not
+  having been confirmed", preferentially P < 1 yr, poor gof, large parallax and a0. Uncertainties of common orbits look
+  correctly estimated. Fig. 6: DR3-only / DR4-only / common fractions vs DR4 P, gof, parallax, a0.
+- [PDF Sect. 2.6] DR4 orbit filters: SA_ASTRO_3PSI / SA_PHOTO_2PSI cuts; parallax_over_error > max(7, 700/P^(2/3)).
+- [PDF Sect. 4.2] ~22x more orbits than DR3, mostly from the changed filtering.
+### Gaia Collaboration, Mazeh T. et al. 2026, "Gaia DR4: Dormant black holes discovered in binaries" (A&A, aa62927-26; read in chat, not saved)
+### Fabricius C. et al. 2026, "Gaia DR4: Catalogue validation", arXiv:2612.02792 [agent read; NSS section has no DR3->DR4 recovery stats]

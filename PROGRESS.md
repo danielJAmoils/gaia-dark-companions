@@ -5,6 +5,25 @@ and why, and the next steps.
 
 ---
 
+## 2026-12-03: READ Arenou+2026 "Gaia DR4: Astrometric Binary Processing" (DR4-DPACP-216; PDF from the user, papers/)
+- Sect. 3.3 "Astrometric binaries, from Gaia DR3 to Gaia DR4" PUBLISHES the bare DR3->DR4 statistic (expected, see review):
+  ~158,000 DR3 Orbital+AstroSpectroSB1 orbits are in common with DR4; "about 11 000 i.e. 6.5% of the Gaia DR3 orbits appear
+  not having been confirmed". The missing ones "preferentially have periods of less than one year and exhibit poor fit
+  quality, large parallax and semi-major axis" (interpretation: parallax / scan-angle confusion in 34 months). Their Fig. 6
+  shows the rates vs DR4 P, gof, parallax and a0.
+- Differences from our test: they count presence of an orbit in both releases (not a 3-sigma P and a0 consistency);
+  descriptive, after the fact; no prospective test of DR3-only vetting scores; no per-source table. Our preregistered
+  AUC/benchmark of vetting methods and the hypothesis tests remain unpublished, but the headline fraction and the qualitative
+  "which DR3 orbits failed" description are now theirs. Cite them and compare with our numbers.
+- Common orbits: "both uncertainties look correctly estimated" (normalised differences ~1). This conflicts mildly with our
+  Kepler-PM hint (DR3 period errors ~sqrt(2) too small, n = 19). Revisit with the DR4 data.
+- DR3 accelerations: Acceleration9 92% and Acceleration7 67% become DR4 orbits.
+- Simon+2026's 11 DR3 high-f(M) orbits: 5 Orbital + 2 AstroSpectroSB1 remain in DR4, several with changed periods
+  (e.g. 3640889032890567040, which is in our labels as refuted). NS candidate 2995961897685517312 (El-Badry+2024a) is
+  filtered out in DR4 (short P + SA_ASTRO_3PSI > 5).
+- DR4 publication cut parallax_over_error > max(7, 700/P^(2/3)) is equivalent to a cap f(M) < (s/k)^3, k ~ 11 Msun^-1/3:
+  low-significance high-f(M) orbits are excluded by construction. Relevant for interpreting Y2.
+
 ## 2026-12-03 (~03:30 UTC): DR4 docs (agent) -> _supp SUPERSEDES main; prereg 9.4 addendum; idea prior art
 - Verified in the saved DR4 docs (Sect. 11.1.3.4): _supp = rerun "for sources that produced different results";
   "Astrometric results in these supplementary tables supersede those in the main tables". Our earlier "highest significance
