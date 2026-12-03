@@ -158,6 +158,8 @@ def fetch_dr4(tap_url: str, fm_min: float, sig_min: float = 5.0) -> pd.DataFrame
     for c in o.select_dtypes(include=["object"]).columns:
         o[c] = o[c].map(lambda v: v.decode() if isinstance(v, bytes) else v)
     print(f"[vet] DR4 orbits with f_M >= {fm_min}: {len(o)}", flush=True)
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    o.to_parquet(OUT_DIR / "dr4_highfm_orbits_raw.parquet")      # cache before the slow steps
     ids = Table({"source_id": o.source_id.astype("int64").to_numpy()})
     q = ("SELECT n.source_id, n.dr3_source_id, n.angular_distance, n.magnitude_difference FROM TAP_UPLOAD.ids AS u "
          f"JOIN {dr.NEIGH_TABLE} AS n ON n.source_id = u.source_id")
@@ -168,7 +170,7 @@ def fetch_dr4(tap_url: str, fm_min: float, sig_min: float = 5.0) -> pd.DataFrame
     return o.merge(m[["source_id", "dr3_source_id"]], on="source_id", how="left")
 
 
-def fetch_dr3_side(dr3_ids, use_esa: bool = False) -> pd.DataFrame:
+def fetch_dr3_side(dr3_ids, use_esa: bool = False, with_ir: bool = True) -> pd.DataFrame:
     import pyvo
     from astropy.table import Table
     from gaiadc import giant_mass as gm
@@ -183,6 +185,8 @@ def fetch_dr3_side(dr3_ids, use_esa: bool = False) -> pd.DataFrame:
         parts = [svc.run_sync(q, uploads={"ids": Table({"source_id": ids[k:k + 5000]})}, maxrec=6000).to_table().to_pandas()
                  for k in range(0, len(ids), 5000)]
     ph = pd.concat(parts, ignore_index=True)
+    if not with_ir:
+        return ph.rename(columns={"source_id": "dr3_source_id"})
     # the cache is keyed on the exact ID list: fetch_ir_photometry returns any existing cache file as is
     import hashlib
     key = hashlib.sha1(ids.tobytes()).hexdigest()[:12]
@@ -214,27 +218,55 @@ def xray(t: pd.DataFrame) -> pd.DataFrame:
 
 
 def main() -> None:
+    """Two-stage run (3 Dec 2026): cheap frozen-method masses for every high-f_M DR4 orbit, then the expensive
+    IR (giant calibration) and X-ray steps only for stars whose companion could be >= M2_STAGE2 Msun.
+    The giant calibration can only lower M1 (and so M2), so nothing above the threshold is lost."""
     from gaiadc import giant_mass as gm
     ap = argparse.ArgumentParser()
     ap.add_argument("--tap", required=True)
     ap.add_argument("--fm-min", type=float, default=0.2)
+    ap.add_argument("--m2-stage2", type=float, default=1.3)
     ap.add_argument("--xray", action="store_true")
     a = ap.parse_args()
+    esa = a.tap == "esa"
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    o = fetch_dr4(a.tap, a.fm_min)
-    o.to_parquet(OUT_DIR / "dr4_highfm_orbits.parquet")
-    d3 = fetch_dr3_side(o.dr3_source_id, use_esa=(a.tap == "esa"))
-    t = o.merge(d3, on="dr3_source_id", how="left")
-    t = vet(t, gm.reference_ir())
-    t = t.merge(known_lists(), on="dr3_source_id", how="left")
-    t["new_in_dr4"] = t.known.isna() | ~t.known.fillna("").str.contains("frozen_dr3_orbit")
+    cache = OUT_DIR / "dr4_highfm_orbits.parquet"
+    if cache.exists():
+        o = pd.read_parquet(cache)
+    else:
+        o = fetch_dr4(a.tap, a.fm_min)
+        o.to_parquet(cache)
+    print(f"[vet] stage 1: {len(o)} orbits", flush=True)
+    phot_cache = OUT_DIR / "dr3_photometry.parquet"
+    if phot_cache.exists():
+        d3 = pd.read_parquet(phot_cache)
+    else:
+        d3 = fetch_dr3_side(o.dr3_source_id, use_esa=esa, with_ir=False)
+        d3.to_parquet(phot_cache)
+    t = vet(o.merge(d3, on="dr3_source_id", how="left"))
+    sel = (t.m2_dark >= a.m2_stage2) | (t.m1_ms.isna() & (t.dm_ms < gm.GIANT_DM_MS))
+    print(f"[vet] stage 1 done: m2_dark >= {a.m2_stage2}: {int((t.m2_dark >= a.m2_stage2).sum())}; "
+          f"giants beyond the MS table: {int((t.m1_ms.isna() & (t.dm_ms < gm.GIANT_DM_MS)).sum())}; stage 2: {int(sel.sum())}", flush=True)
+    t.to_parquet(OUT_DIR / "dr4_stage1.parquet")
+    s2 = t[sel][list(o.columns) + [c for c in d3.columns if c != "dr3_source_id"]].copy()
+    ids = np.unique(s2.dr3_source_id.dropna().astype("int64"))
+    import hashlib
+    key = hashlib.sha1(ids.tobytes()).hexdigest()[:12]
+    ir = gm.fetch_ir_photometry(ids, OUT_DIR / f"ir_photometry_{key}.parquet", use_esa=esa)[
+        ["source_id", "j_m", "h_m", "k_m", "w2mpro"]].rename(columns={"source_id": "dr3_source_id"})
+    v2 = vet(s2.merge(ir, on="dr3_source_id", how="left"), gm.reference_ir())
+    v2 = v2.merge(known_lists(), on="dr3_source_id", how="left")
+    v2["new_in_dr4"] = v2.known.isna() | ~v2.known.fillna("").str.contains("frozen_dr3_orbit")
     if a.xray:
-        t = t.merge(xray(t), on="dr3_source_id", how="left")
+        xr = v2[v2.vet_pass & (v2.m2_cal >= a.m2_stage2)]
+        print(f"[vet] X-ray for {len(xr)} passing candidates", flush=True)
+        v2 = v2.merge(xray(xr), on="dr3_source_id", how="left")
     out = OUT_DIR / "dr4_vetted.csv"
-    t.to_csv(out, index=False)
-    s = t[t.vet_pass]
-    print(f"[vet] {len(t)} orbits; pass quality+luminous+coverage: {len(s)}; of those m2_cal >= 1.4: "
-          f"{int((s.m2_cal >= 1.4).sum())}, >= 3: {int((s.m2_cal >= 3).sum())}; new in DR4: {int(s.new_in_dr4.sum())}")
+    v2.to_csv(out, index=False)
+    s = v2[v2.vet_pass]
+    print(f"[vet] stage 2: {len(v2)}; pass quality+luminous+coverage: {len(s)}; m2_cal >= 1.4: "
+          f"{int((s.m2_cal >= 1.4).sum())}, >= 3: {int((s.m2_cal >= 3).sum())}; new in DR4: "
+          f"{int((s.new_in_dr4 & (s.m2_cal >= 1.4)).sum())}", flush=True)
     print("[vet] wrote", out)
 
 
