@@ -314,6 +314,8 @@ def score(frozen: pd.DataFrame, neigh: pd.DataFrame, orbits_raw: pd.DataFrame,
             block["secondary_Y2"]["label"] = "SENSITIVITY (Sect. 9.3)"
         res["analyses"][vname] = block
     if outcomes_file is not None:
+        from pathlib import Path
+        Path(outcomes_file).parent.mkdir(parents=True, exist_ok=True)
         pd.DataFrame(outcomes).to_csv(outcomes_file)
     return res
 
