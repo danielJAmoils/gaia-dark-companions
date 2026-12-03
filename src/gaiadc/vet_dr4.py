@@ -279,6 +279,7 @@ def main() -> None:
     v2 = vet(s2.merge(ir, on="dr3_source_id", how="left"), gm.reference_ir())
     v2 = v2.merge(known_lists(), on="dr3_source_id", how="left")
     v2["new_in_dr4"] = v2.known.isna() | ~v2.known.fillna("").str.contains("frozen_dr3_orbit")
+    v2.to_csv(OUT_DIR / "dr4_vetted_noxray.csv", index=False)
     if a.xray:
         xr = v2[v2.vet_pass & (v2.m2_cal >= a.m2_stage2)]
         print(f"[vet] X-ray for {len(xr)} passing candidates", flush=True)

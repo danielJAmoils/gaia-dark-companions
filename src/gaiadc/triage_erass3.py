@@ -204,9 +204,11 @@ def detections(c: pd.DataFrame, workers: int = 4) -> pd.DataFrame:
         m = match(rows, t.ra, t.dec)
         rec = {"source_id": t.source_id, "detected": m is not None, "n_within_30": len(rows)}
         if m is not None:
-            rec.update(iauname=m.iauname, sep_arcsec=m.sep, pos_err=float(m.pos_err), det_like=float(m.det_like_0),
-                       flux=float(m.ml_flux_1), flux_err=float(m.ml_flux_err_1), cts=float(m.ml_cts_1),
-                       exp_s=float(m.ml_exp_1), flag_opt=int(m.flag_opt), ext_like=float(m.ext_like))
+            fl = lambda v: float(v) if v is not None else float("nan")      # some catalogue fields can be null
+            rec.update(iauname=m.iauname, sep_arcsec=m.sep, pos_err=fl(m.pos_err), det_like=fl(m.det_like_0),
+                       flux=fl(m.ml_flux_1), flux_err=fl(m.ml_flux_err_1), cts=fl(m.ml_cts_1),
+                       exp_s=fl(m.ml_exp_1), flag_opt=int(m.flag_opt) if m.flag_opt is not None else -1,
+                       ext_like=fl(m.ext_like))
         out.append(rec)
     return pd.DataFrame(out)
 
