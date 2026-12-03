@@ -106,7 +106,8 @@ def vet(df: pd.DataFrame, ref_ir: pd.DataFrame | None = None) -> pd.DataFrame:
     t.loc[t.solution_type != "AstroSpectroSB1", ["r_a0a1", "r_a0a1_err", "z_a0a1"]] = np.nan
     t["luminous_flag"] = t.z_a0a1 < -3
     # ranking: survivors first (quality cut passed, not luminous), then by calibrated companion mass
-    t["vet_pass"] = t.simon_cut & ~t.luminous_flag & (t.calib_status != "giant_outside_coverage")
+    # giants need the asteroseismic M1 to pass (giant_no_ir / giant_outside_coverage keep an inflated M1)
+    t["vet_pass"] = t.simon_cut & ~t.luminous_flag & t.calib_status.isin(["dwarf_unchanged", "giant_calibrated"])
     return t.sort_values(["vet_pass", "m2_cal"], ascending=[False, False])
 
 
@@ -150,11 +151,15 @@ def fetch_dr4(tap_url: str, fm_min: float, sig_min: float = 5.0) -> pd.DataFrame
                 job.run(); job.wait(phases=["COMPLETED", "ERROR", "ABORTED"], timeout=7200); job.raise_if_error()
                 return job.fetch_result().to_table().to_pandas()
             return svc.run_sync(q, uploads={"ids": up}, maxrec=10 * len(up) + 10).to_table().to_pandas()
-    parts = []
-    for tag, table in dr.ORBIT_TABLES.items():       # main table and nss_two_body_orbit_supp (Sect. 9.4)
-        parts.append(run(build_query(fm_min, sig_min, table)).assign(orbit_table=tag))
-        print(f"[vet] {tag}: {len(parts[-1])} orbits", flush=True)
-    o = pd.concat(parts, ignore_index=True)
+    raw_cache = OUT_DIR / "dr4_highfm_orbits_raw.parquet"
+    if raw_cache.exists():
+        o = pd.read_parquet(raw_cache)
+    else:
+        parts = []
+        for tag, table in dr.ORBIT_TABLES.items():       # main table and nss_two_body_orbit_supp (Sect. 9.4)
+            parts.append(run(build_query(fm_min, sig_min, table)).assign(orbit_table=tag))
+            print(f"[vet] {tag}: {len(parts[-1])} orbits", flush=True)
+        o = pd.concat(parts, ignore_index=True)
     for c in o.select_dtypes(include=["object"]).columns:
         o[c] = o[c].map(lambda v: v.decode() if isinstance(v, bytes) else v)
     print(f"[vet] DR4 orbits with f_M >= {fm_min}: {len(o)}", flush=True)
@@ -167,7 +172,13 @@ def fetch_dr4(tap_url: str, fm_min: float, sig_min: float = 5.0) -> pd.DataFrame
     # sc.match_dr4 returns one DR4 counterpart per DR3 source (index = DR3 id, column 'dr4_source_id')
     m = sc.match_dr4(neigh).reset_index()
     m.columns = ["dr3_source_id", "source_id"] + list(m.columns[2:])
-    return o.merge(m[["source_id", "dr3_source_id"]], on="source_id", how="left")
+    # nullable integers: a left merge with missing matches would otherwise turn the 19-digit ids into float64
+    # and corrupt them (bug found 3 Dec 2026: 17 of DPAC's 26 BHs silently lost their DR3 photometry)
+    m["dr3_source_id"] = m["dr3_source_id"].astype("Int64")
+    o["source_id"] = o["source_id"].astype("int64")
+    out = o.merge(m[["source_id", "dr3_source_id"]], on="source_id", how="left")
+    assert out["dr3_source_id"].dtype == "Int64"
+    return out
 
 
 def fetch_dr3_side(dr3_ids, use_esa: bool = False, with_ir: bool = True) -> pd.DataFrame:
