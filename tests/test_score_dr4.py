@@ -276,3 +276,16 @@ def test_to_dataframe_decodes_bytes_and_keeps_numeric():
     assert df.source_id.dtype == np.int64
     num = _to_dataframe(Table({"a": np.array([1.0], dtype=np.float32)}))   # all-numeric result must not raise
     assert len(num) == 1
+
+
+def test_supp_supersedes_main_for_the_same_source():
+    """Sect. 9.4: a source present in both tables keeps only its _supp solution, even if the main-table
+    solution has higher significance (DR4 docs 11.1.3.4: supplementary results supersede the main tables)."""
+    dr3, raw, match = _toy_dr4()
+    supp = raw.iloc[[0]].copy()
+    supp["period"] = 520.0
+    supp["significance"] = 5.0           # lower than the main-table row (20)
+    raw = pd.concat([raw.assign(orbit_table="main"), supp.assign(orbit_table="supp")], ignore_index=True)
+    dr4 = sc.prepare_dr4_orbits(raw, match)
+    assert dr4.loc[1, "period"] == 520.0 and dr4.loc[1, "orbit_table"] == "supp"
+    assert dr4.loc[2, "orbit_table"] == "main"

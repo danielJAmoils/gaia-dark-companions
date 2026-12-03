@@ -93,6 +93,11 @@ def prepare_dr4_orbits(dr4_raw: pd.DataFrame, match: pd.DataFrame) -> pd.DataFra
     for c in ("a", "b", "f", "g", "a0", "a0_error", "solution_type"):
         if c not in o:
             o[c] = np.nan
+    if "orbit_table" in o:
+        # Sect. 9.4: "Astrometric results in these supplementary tables supersede those in the main tables"
+        # (DR4 documentation, Sect. 11.1.3.4). A source with any _supp row keeps only its _supp rows.
+        in_supp = set(o.loc[o["orbit_table"].eq("supp"), "source_id"])
+        o = o[o["orbit_table"].eq("supp") | ~o["source_id"].isin(in_supp)]
     has_ti = o[["a", "b", "f", "g"]].notna().all(axis=1)
     has_a0 = o["a0"].notna() & _is_astrometric_type(o["solution_type"])
     o = o[has_ti | has_a0].sort_values("significance", ascending=False).drop_duplicates("source_id")

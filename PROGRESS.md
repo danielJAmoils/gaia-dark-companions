@@ -5,6 +5,21 @@ and why, and the next steps.
 
 ---
 
+## 2026-12-03 (~03:30 UTC): DR4 docs (agent) -> _supp SUPERSEDES main; prereg 9.4 addendum; idea prior art
+- Verified in the saved DR4 docs (Sect. 11.1.3.4): _supp = rerun "for sources that produced different results";
+  "Astrometric results in these supplementary tables supersede those in the main tables". Our earlier "highest significance
+  across both tables" could keep a superseded main-table solution. FIXED: a source with a _supp row keeps only its _supp
+  rows (score_dr4.prepare_dr4_orbits; test added). Prereg 9.4 addendum. Done before any DR4 outcome was computed.
+- DR4 docs: no per-source DR3->DR4 orbit comparison found (11.2.5 compares distributions only). DR4 publication cuts
+  (parallax_over_error > max(7, 700/P^(2/3)), P > 10 d, etc.) differ from DR3, so some real DR3 orbits may be absent from DR4.
+  This is a known contributor to Y=0, for the failure breakdown.
+- New DR4 vetting resources: the spurious_signal table (astro_scanangle_*, astro_circ_freq*), bootstrap_probability, flags bits.
+- Niche ideas (agent, abstracts): (1) PM x Gaia: a timing a1 + Gaia a0 flux-ratio solution was not found, but Dholakia+2024
+  propose extending it to DR4. (2) X-ray/propeller: Afonina & Popov 2024-25 (arXiv:2409.00714, 2501.15918, 2512.10666)
+  do propeller theory for Gaia NS binaries (Sun-like companions); the giant-wind + eROSITA case appears open.
+  (3) Self-lensing: Masuda & Hotokezaka 2019 = arXiv:1808.10856 (TESS BH forecast); Yamaguchi, El-Badry+2024
+  (arXiv:2410.13939) already did a focused DR3-NSS edge-on search for WD self-lensing in TESS. An NS/BH DR4 version looks open.
+
 ## 2026-12-03 (~03:00 UTC): literature novelty check (agent; arXiv IDs below read by the agent, abstract/HTML as stated)
 - Claim 1 (DR3->DR4 benchmark): no published DR3->DR4 recovery fraction, and no test of which DR3 metrics predict it, in
   Fabricius+2026 "DR4 Catalogue validation" (arXiv:2612.02792, mostly read) or Sahlmann+2026 (arXiv:2612.02820, only the
