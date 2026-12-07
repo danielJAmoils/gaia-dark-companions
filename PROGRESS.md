@@ -5,6 +5,19 @@ and why, and the next steps.
 
 ---
 
+## 2026-12-07 (afternoon): FULL-SKY SBX test of DR4 periods (scripts/sbx_dr4_cdn.py --full; 888 + 885 CDN files, 1.8 GB)
+- 3,841 SBX systems; 3,346 DR4 solutions (295 sources superseded by _supp). DR4 astrometric vs SBX, n = 1,583,
+  one solution per source, binned on P_SBX / T4 (robust sigma of z_P / frac |z|>3 / frac off by > 10% / median dP/P):
+  < 0.1 (598): 1.08 / 6.1% / 3.0% / 0;  0.1-0.25 (228): 1.06 / 4.2% / 0.9%;  0.25-0.5 (273): 1.29 / 5.8% / 2.2%;
+  0.5-0.75 (175): 1.05 / 5.2% / 2.3%;  0.75-1.0 (125): 1.07 / 3.7% / 3.2% / -0.06%;
+  1.0-1.5 (108): 1.21 / 7.3% / 27.8% / +0.2%;  > 1.5 (76): 1.67 / 21% / 66% / -11% (DR4 periods TOO SHORT).
+- DR3 vs SBX (same rules, P_SBX/T3): 0.75-1.0: 1.37 / 16% / 3%; 1.0-1.5: 2.87 / 25% / 61%.
+- Conclusions: (1) DR4 period errors are essentially right up to P ~ T4 and only mildly under-stated (x1.2) to 1.5 T4;
+  (2) beyond 1.5 T4 errors are x1.7 too small and periods are biased SHORT by ~11% (median), the same sign as DR3's
+  long-period bias; BH3 (P/T4 ~2.1; astrometry-only P 4143 vs RV-anchored 4400, -6%) fits this; (3) DR4 is much
+  better than DR3 at matched P/T. SBX stars are bright/high-significance; the DR3->DR4 calibration says significance
+  is the main modifier.
+
 ## 2026-12-07 (midday): literature / survey check and more DR4 epoch data for the mass-gap leads
 - 5256805503783961472 (RA 150.3612, Dec -59.3077, Carina, G 14.93, Bp-Rp 2.60, A_Ks 0.43, M_Ks -4.2; DR3 RUWE 1.61,
   no DR3 NSS): NOT in SIMBAD (Harvard mirror; nothing within 10", Gaia DR3 id not registered), no web hits, not in
