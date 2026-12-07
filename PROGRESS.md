@@ -5,6 +5,26 @@ and why, and the next steps.
 
 ---
 
+## 2026-12-07: ADS novelty search (scripts/ads_novelty.py; token in .env, never printed; output data/ads_novelty.txt)
+- (i) DR3->DR4 prospective vetting test: only Arenou+2026 (known). Ours stays new.
+- (ii) DR3 NSS uncertainties: Nagarajan+2024 (PASP 136, 094203) already found ORBIT-SOLUTION PARALLAX errors
+  under-stated x1.3 (G > 14) to x1.7 (G 8-14) and acceleration solutions x2-3; An+2025 (ApJS 280, 61) acceleration
+  terms "modestly underestimated". Our result (P, a0, f_M errors vs DR4; P/T and significance dependence; Kepler
+  degeneracy) EXTENDS these; must cite both. Not a bare "errors are underestimated" claim.
+- (iii) a0/a1 / flux ratio: Bailer-Jones 2026 (A&A 708, A249) component masses from astrometry + Gaia photometry
+  (mass-flux relation), Seeburger+2026 APOGEE; our RV-based dark test is different but related: cite.
+- (iv) pulsation timing x Gaia: no direct sample-level DR3/DR4 comparison found beyond Dholakia (known).
+- (v) giant-mass bias: only object-level asteroseismic masses (Hey+2025 BH2/BH3; Valle+2025); sample-level bias
+  not found.
+- (vi) eROSITA x Gaia dormant binaries: nothing (Pacucci Chandra BH3 proposal only). X-ray census stays open.
+- (vii) KIC 3975085 / KIC 10267850 full text: 0 hits. Candidate IDs 4600723410759259264, 5870509841674585472,
+  3091265538355830144, 5256805503783961472, 4060423843624457728 full text: 0 hits.
+- B1 long-period / Kepler-degeneracy f_M robustness: nothing direct. B2 DR4 parallax zero point: no dedicated paper
+  (Wen+ LB-1 tentative value only). B3 Gaia epoch RVs as a dark-companion test: 0 hits (Kadlec's Zenodo notes are
+  not in ADS; DPAC used epoch RVs only to verify BH candidates). B4 DR4 BH X-ray: theory papers only.
+- Context: Shariat+2026 (arXiv:2610.00454) predict 300-650 Gaia NS candidates in DR4 (NS mass peak ~1.3, visible
+  star ~0.85 Msun); Nelemans+2026 WD-NS candidates via an astrometric companion mass function.
+
 ## 2026-12-07: completeness check of the epoch-RV dark test against KNOWN dark companions
 - Traced El-Badry+2026 dark_ok=1 labels, the 26 DPAC solid BHs, KIC 10267850 and our mass-gap lead through each stage.
   Every FITTED known dark object is dark-consistent (BH2 0.99, 1801110822095134848 0.99, 6328149636482597888 0.99,
