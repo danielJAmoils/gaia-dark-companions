@@ -5,6 +5,17 @@ and why, and the next steps.
 
 ---
 
+## 2026-12-07: completeness check of the epoch-RV dark test against KNOWN dark companions
+- Traced El-Badry+2026 dark_ok=1 labels, the 26 DPAC solid BHs, KIC 10267850 and our mass-gap lead through each stage.
+  Every FITTED known dark object is dark-consistent (BH2 0.99, 1801110822095134848 0.99, 6328149636482597888 0.99,
+  465093354131112960 1.03, 1028887114002082432 1.09, 2397135910639986304 0.84, KIC 10267850 1.00, BH17 0.81; low:
+  BH1 0.62 +/- 0.15, 1694708646628402048 0.67 +/- 0.22); none falsely flagged luminous.
+- But COMPLETENESS was poor: ~22 El-Badry dark companions (G 13-14.9) were dropped by the "usable" gate, which used
+  AllSourceRvs SUMMARY statistics (already shown unreliable for faint stars); the mass-gap lead too (its manual
+  valid-transit fit gave 0.87 +/- 0.16). Combined AstroSpectroSB1 solutions are excluded by design (K is in the
+  solution; covered by the a0/a1 check). Most DPAC BHs are G >= 15 or have too few valid epoch RVs.
+- Fix: rerun on all remaining candidates and decide usability from the VALID epoch RVs (n_valid >= 8); running.
+
 ## 2026-12-07 (late night): DR4-wide epoch-RV dark test, FULL RUN (5,450 usable; 5,318 with epoch RVs; 1,222 s)
 - 5,235 unique sources fitted (duplicate main-table rows removed). K_obs/K_dark: < 0.3 2.0% (orbit / parallax wrong),
   0.3-0.7 11.6%, 0.7-1.3 79.1%, 1.3-2 6.6%, > 2 0.7%.
