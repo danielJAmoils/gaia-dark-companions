@@ -5,6 +5,24 @@ and why, and the next steps.
 
 ---
 
+## 2026-12-06 (night): acceleration-solution idea, step 0 (exploratory)
+- Correction (checked in data/dr4/bh_vs_dr3.parquet): of the 26 solid DR4 BHs only BH26 had a DR3 ACCELERATION
+  solution (Acceleration9); 23/26 had DR3 RUWE > 1.4 without any NSS solution.
+- Prior art / priors: Nagarajan, El-Badry+ (PASP 2025, "Realistic predictions for Gaia BH discoveries") predict ~0
+  Acceleration7 and ~1 Acceleration9 BH in DR4 under DR3-like cuts; DR4 actually has 3.3M acceleration/jerk solutions
+  (Arenou+2026), so its cuts differ. 2507.12532 (low-metallicity BH spectroscopic search) plans DR4 epoch fits for 108
+  acceleration sources. Cetin 2612.02630 (epoch astrometry of single stars).
+- Data route that avoids the (down) ESA archive: the Gaia CDN bulk store (S3 listing at gaia-dr4.eu-1.cdn77-storage.com).
+  DR3 nss_acceleration_astro = one 90 MB csv.gz, MD5 ca2f4a52d20f4cc367756cd2390f8ae9 (verified); 338,215 rows
+  (Acceleration7 246,947, Acceleration9 91,268). DR4 bulk tables are HEALPix-region parquet files: NssAccelerationAstro
+  1.16 GB, NssTwoBodyOrbit 2.63 GB, Dr3Neighbourhood 27.8 GB (not downloaded; DR4 matching via ARI async jobs).
+- Physical lower bound: photocentre acceleration g = |acc|/plx [AU/yr^2] = 4 pi^2 M2 / r^2 (dark companion), with
+  r^3 = (M1 + M2) P^2 and P >= T3 -> M2_min. Crude (M1 = 1, projection and phase ignored; luminous companions lower g).
+  RESULT: BH26 ranks 9th of 338,215 by M2_min from DR3 alone (M2_min 0.63 vs true 8.1). Top-ranked
+  4041697094653956736 (g 23.9, 5x the next; M2_min 16) is toward the bulge with large PM errors; n_est ~1.5 rad/yr
+  (P ~ 4 yr) -> DR4 should show an orbit: check (possible spurious / blend).
+- Next: DR4 two-body orbits for all 338k (ARI, by identical source_id first), then the calibration DR3 accel -> DR4 f_M.
+
 ## 2026-12-06 (later): Task B started: long-period reliability calibration; epoch-astrometry fitter (exploratory)
 - gaiadc.longp_calib (DR3 -> DR4, 160,542 pairs; DR4 as reference, its P errors are ~4x smaller; bins chosen after DR4):
   * DR3 PERIOD errors under-stated x1.4 (flat) for P/T3 < 0.7, x1.7-1.9 at 0.8-1.0; 33-44% of periods off by > 10%
