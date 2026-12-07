@@ -107,6 +107,11 @@ def pair(o: pd.DataFrame, s: pd.DataFrame) -> pd.DataFrame:
     m["sigP_rel_g"] = m.period_error / m.period
     m["sb2"] = m.K2.notna()
     m["astrometric"] = m.solution_type.str.startswith(("Orbital", "AstroSpectro"))
+    m["kind"] = np.select([m.astrometric, m.solution_type.str.contains("Eclipsing")], ["astrometric", "eclipsing"],
+                          "spectroscopic")
+    # ONE solution per source and kind (highest significance), as score_dr4.prepare_dr4_orbits does; otherwise a
+    # source with e.g. Orbital + OrbitalAlternative is counted twice against the same SBX orbit (review, 7 Dec 2026)
+    m = m.sort_values("significance", ascending=False).drop_duplicates(["source_id", "kind"])
     return m
 
 
@@ -117,8 +122,10 @@ def summarise(m: pd.DataFrame, bins=(0, 0.1, 0.25, 0.5, 0.75, 1.0, 1.5, 3, 30)) 
         s = m[(m.x4 >= lo) & (m.x4 < hi)]
         if len(s) < 5:
             continue
-        rows.append({"x4": f"{lo}-{hi}", "n": len(s), "med_dP_rel": s.dP_rel.median(), "rsig_zP": rsig(s.zP),
-                     "frac_|zP|>3": float((s.zP.abs() > 3).mean()), "frac_off10": float((s.dP_rel.abs() > 0.1).mean()),
+        z = s.zP.dropna()        # SBX orbits without e_Per have no z: excluded from the z statistics only
+        rows.append({"x4": f"{lo}-{hi}", "n": len(s), "n_z": len(z), "med_dP_rel": s.dP_rel.median(), "rsig_zP": rsig(z),
+                     "frac_|zP|>3": float((z.abs() > 3).mean()) if len(z) else np.nan,
+                     "frac_off10": float((s.dP_rel.abs() > 0.1).mean()),
                      "med_sigP_rel_gaia": s.sigP_rel_g.median(), "rsig_zE": rsig(s.zE)})
     return pd.DataFrame(rows)
 
@@ -136,7 +143,7 @@ def main() -> None:
     f = lambda v: f"{v:.3g}"
     for name, sel in [("astrometric (Orbital*, AstroSpectro*)", m.astrometric),
                       ("astrometric, single-lined SBX only", m.astrometric & ~m.sb2),
-                      ("spectroscopic only (SB1/SB2...)", ~m.astrometric)]:
+                      ("spectroscopic only (SB1/SB2...)", m.kind == "spectroscopic")]:
         print(f"\n== {name}: n = {int(sel.sum())} ==")
         print(summarise(m[sel]).to_string(index=False, float_format=f))
 

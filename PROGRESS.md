@@ -5,6 +5,28 @@ and why, and the next steps.
 
 ---
 
+## 2026-12-07 (early): independent code review of the 6 Dec modules -> corrections; DR4 parallax offset
+- Review (fresh agent, read-only checks on the data): core calibration maths, corr_vec alignment, CDN region mapping
+  (all level-12 pixels tiled once; 0 of 1.04M rows mis-mapped), X-ray units and ML folds verified correct. Fixed:
+  (1) sbx_dr4.pair counted a source twice when DR4 has two astrometric solutions (e.g. Orbital + OrbitalAlternative;
+  121 of 456 pairs) -> one solution per source and kind (highest significance), as in score_dr4;
+  (2) SBX orbits without e_Per diluted the |z|>3 fractions -> z statistics over rows with z only (n_z column);
+  (3) figure panel (a) compared the correlated f_M curve (corr_vec subset) with an uncorrelated curve on ALL rows ->
+  now the same rows; correlations matter only above P/T3 ~0.8 (they LOWER the inflation at short P less than shown);
+  (4) supp-supersedes-main now applied in the SBX CDN run by fetching the matching _supp region files;
+  (5) xray_dr4bh: sdB flag also from DPAC notes (BH6, BH10; no number changed); (6) "spectroscopic" group excludes
+  eclipsing solutions. Reproducible script: scripts/sbx_dr4_cdn.py.
+- CORRECTED SBX numbers (supersede the 6 Dec late-night entry): DR4 astrometric vs SBX (941 SBX systems in cached
+  regions; n 389): P/T4 0.75-1.0 (n 46): rsig(z_P) 0.94, 5% |z|>3, 6.5% off by > 10%; 1.0-1.5 (n 28): 1.48, 3.7%,
+  21% off; > 1.5 (n 18): 1.0, 11%, 61% off. DR3 vs SBX (all sky, n 223; P/T3): 0.75-1.0: 1.37, 16%, 3% off;
+  1.0-1.5: 2.87, 25%, 61% off. Conclusion unchanged: DR4 near and beyond its span is clearly better than DR3.
+- DR4 PARALLAX OFFSET: for 157,759 stars with orbits in both releases, median plx4 - plx3 = -0.032 mas (robust sigma
+  0.029), flat in G (-0.028..-0.038) and solution type. With the DR3 zero point ~-0.017 (Lindegren+2021; G/colour
+  dependent) this implies a DR4 orbit-parallax zero point ~-0.05 mas (INFERENCE, not an official value), consistent
+  with the tentative -0.057 used by Wen+ (2612.04724). The a0/a1 trend method gave -0.034 on DR3 (literature -0.017),
+  so it is NOT validated and its DR4 value (-0.062) is not used. Model-free: distant DR4 AstroSpectroSB1 (plx
+  0.2-1 mas) have median r = 1.077 (unphysical) -> distant DR4 dark-companion masses are biased high if uncorrected.
+
 ## 2026-12-07 (early): second pass on the 3 new >= 5 Msun DR4 giant leads + the GC X-ray giant (CDN range reads)
 - cdn_dr4.fetch_rows_remote: reads only selected columns of DR4 bulk parquet over HTTP range requests (SpuriousSignal
   ~180 GB and AllSourceRvs ~27 GB in total; ~0.3 s per file header).

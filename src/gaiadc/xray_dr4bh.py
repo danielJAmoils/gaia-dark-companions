@@ -81,7 +81,7 @@ def stellar_inputs(t: pd.DataFrame) -> pd.DataFrame:
     t["plx_used"] = 1000.0 / t.dist_pc
     m_g = t.phot_g_mean_mag - t.ag.fillna(0) + 5 * np.log10(t.plx_used / 100.0)
     t["wd"] = ((m_g > 9) & (t.bp_rp - t.ebpminrp.fillna(0) < 1.0)) | t.notes.astype(str).str.contains("White Dwarf")
-    t["sdb"] = (t.teff > SDB_TEFF) & ~t.wd
+    t["sdb"] = ((t.teff > SDB_TEFF) | t.notes.astype(str).str.contains("sdB")) & ~t.wd   # DPAC notes: BH6, BH10
     t["giant"] = (t.r_rsun > GIANT_R) & ~t.sdb & ~t.wd
     return t
 

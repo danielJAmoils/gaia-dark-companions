@@ -48,12 +48,14 @@ def main():
     ax.plot(x, c_all.infl_A, "-s", color=ORANGE, lw=2, ms=6, label="$a_0$")
     xc = mid(c_cor)
     ax.plot(xc, c_cor.infl_F, "-^", color=AQUA, lw=2, ms=7, label="$f_M$ (with correlations)")
-    ax.plot(x, c_all.infl_F, "--", color=AQUA, lw=1.2, alpha=0.8, label="$f_M$ (no correlations)")
+    # like-for-like: the uncorrelated f_M inflation on the SAME rows as the correlated curve (review, 7 Dec 2026)
+    c_unc = lc.calibrate(lc.differences(t.loc[cc.index]), bins=BINS)
+    ax.plot(mid(c_unc), c_unc.infl_F, "--", color=AQUA, lw=1.2, alpha=0.8, label="$f_M$ (same rows, no correlations)")
     ax.axhline(1, color=INK2, lw=0.8, ls=":")
     ax.set_xlabel("P / T (DR3)", color=INK, fontsize=9)
     ax.set_ylabel("error inflation  (robust $\\sigma$ of z)", color=INK, fontsize=9)
     ax.set_title("(a) quoted errors are too small by", fontsize=9, color=INK, loc="left")
-    ax.legend(frameon=False, fontsize=7.5, loc="upper left")
+    ax.legend(frameon=False, fontsize=7, loc="lower left")
     style(ax)
 
     ax = axs[1]
