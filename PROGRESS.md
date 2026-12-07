@@ -5,6 +5,17 @@ and why, and the next steps.
 
 ---
 
+## 2026-12-06 (late night): a0 vs RV-orbit check for the DPAC BH candidates (DR4 rows via the CDN; exploratory)
+- DR4 nss_two_body_orbit(+_supp) rows for the 55 solid+uncertain candidates read from the CDN (53 region files).
+  r = a0 sin i / a1 sin i, a1 sin i from K (semi_amplitude_primary), P, e and the orbit parallax (vet_dr4.luminous_ratio);
+  errors WITHOUT the correlations (DR4 'correlations' column not yet decoded for Campbell elements) -> preliminary.
+- Solid BHs: BH3 1.02 +/- 0.04 (P/T4 2.06), BH26 1.04 +/- 0.04, BH15 1.10 +/- 0.13, BH12 1.07 +/- 0.02 (+3.5 sigma),
+  BH2 (independent Orbital + SB1) 1.07. All consistent with DARK companions, including the long-period ones.
+  Possible small systematic r > 1 (median ~1.07; physically r <= 1): parallax zero point, K scale, or correlations.
+- Uncertain candidates: 4156798541685865984 r = 0.74 +/- 0.07 (-3.5 sigma) -> LUMINOUS companion likely;
+  6907829587034411520 r = 3.3 +/- 0.3 (unphysical) -> inconsistent / spurious solution; 2164495910384216064 1.35 (+2.8).
+- Data: data/dr4/xray/bh_nss_all_k.parquet.
+
 ## 2026-12-06 (late night): significance, not brightness, controls long-period reliability (DR3 -> DR4, exploratory)
 - At P/T3 0.7-1.2 (n 47,190): P off by > 10% in 53% (sig 5-10), 40% (10-20), 19% (20-50), 2.5% (> 50); ln f_M
   scatter 0.28 / 0.20 / 0.11 / 0.05. G-binned versions differ much less (off10 at 0.9-1.2: 26% G<11, 42-57% fainter).
