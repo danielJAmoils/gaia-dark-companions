@@ -104,3 +104,33 @@ def fetch_rows_remote(table_path: str, source_ids, columns) -> pd.DataFrame:
         parts.append(t[t.source_id.isin(ids)])
     print(f"[cdn-remote] {table_path}: {len(need)} files, {sum(len(p) for p in parts)} rows", flush=True)
     return pd.concat(parts, ignore_index=True) if parts else pd.DataFrame(columns=cols)
+
+
+def fetch_rows_rowgroups(table_path: str, source_ids, columns) -> pd.DataFrame:
+    """For the very large per-transit tables (RvsEpochParametersSingle ~320 GB, EpochPhotometry ~7 TB): uses the
+    parquet row-group statistics (source_id min/max) to read ONLY the row groups that can contain the targets, and
+    only the requested columns, over HTTP range requests."""
+    import fsspec
+    import pyarrow.parquet as pq
+    man = manifest(table_path)
+    ids = np.asarray(source_ids, np.int64)
+    reg = region_of(ids, man)
+    cols = ["source_id"] + [c for c in columns if c != "source_id"]
+    parts = []
+    for region in sorted(set(r for r in reg if r is not None)):
+        want = ids[reg == region]
+        file = man.loc[man.region == region, "file"].iloc[0]
+        with fsspec.open(f"{CDN}/{table_path}/{file}", "rb", block_size=2 ** 20) as f:
+            pf = pq.ParquetFile(f)
+            k = pf.schema_arrow.names.index("source_id")
+            groups = []
+            for g in range(pf.metadata.num_row_groups):
+                st = pf.metadata.row_group(g).column(k).statistics
+                if st is None or not st.has_min_max or ((want >= st.min) & (want <= st.max)).any():
+                    groups.append(g)
+            if groups:
+                t = pf.read_row_groups(groups, columns=cols).to_pandas()
+                parts.append(t[t.source_id.isin(set(want.tolist()))])
+    out = pd.concat(parts, ignore_index=True) if parts else pd.DataFrame(columns=cols)
+    print(f"[cdn-rg] {table_path}: {len(out)} rows for {out.source_id.nunique() if len(out) else 0} sources", flush=True)
+    return out

@@ -5,6 +5,24 @@ and why, and the next steps.
 
 ---
 
+## 2026-12-07 (morning, later): DR4 per-transit RVs from the CDN; RV test of the mass-gap lead
+- The Gaia CDN also serves per-transit products: Spectroscopy/RvsEpochParametersSingle (~320 GB), Photometry/
+  EpochPhotometry (~7 TB), XpContinuousMeanSpectrum, RvsTwoBodyOrbit, Auxiliary/CommandedScanLaw. Epoch ASTROMETRY is
+  NOT there (only BrightSourceEpochAstrometry). cdn_dr4.fetch_rows_rowgroups reads only the parquet row groups whose
+  source_id min/max can contain the targets: 5 targets' epoch RVs in 6 s.
+- gaiadc.rv_fixed_shape: K from epoch RVs with P, e fixed from astrometry, phase and omega free (linear in
+  gamma, A, B on a T0 grid; no dependence on the DR4 t_periastron reference epoch). Tests: synthetic K = 20 -> 19.96;
+  KIC 10267850 (44 RVs): K = 18.99 +/- 0.68 vs DPAC DR4 SB1 19.17 +/- 0.77.
+- 5256805503783961472 (DR4 giant, P 856 d): 13 valid of 39 transits (invalid reasons 512 x22, 2048 x4; codes not yet
+  looked up). K_obs = 22.2 +/- 3.8 km/s vs K_dark = 25.6 (plx + 0.045 zero point) / 33.0 (raw): ratio 0.87 +/- 0.16 ->
+  consistent with a DARK companion. A luminous B/A companion with ~half the light would make K_obs ~3x K_dark ->
+  strongly disfavoured. Parallax-free mass (RV K + astrometric i = 65.5 +/- 2.5, M1 lognormal 1.0-1.8): M2 = 2.8
+  (68% 1.5-4.4; 95% 1.0-6.5; P(>2.5) 0.56). Astrometric estimate 3.7 (2.4-6.2). Status: mass-gap / heavy-NS
+  CANDIDATE consistent with a dark companion; needs more RVs (ground-based) to pin K.
+- 4060423843624457728 (GC giant): 10 RVs, chi2r 63 (scatter >> errors), K inconclusive. 3130230478098419584: RVs are
+  template failures. 3124540677225331072: no rows in the epoch-RV table (summary lists 23 transits) - unresolved
+  (not published there, or a mapping issue for this table's 2,160-file partition).
+
 ## 2026-12-07 (morning): KIC 10267850 GALEX; radio census; mass-gap leads with full uncertainties
 - KIC 10267850 (2127900555635640832) GALEX via MAST (astroquery Catalogs 'Galex'): NUV 15.342 +/- 0.003 (0.4"),
   FUV 19.97 +/- 0.14 (AIS 202 s). Blackbody F-star photosphere (G 11.80, plx 1.187, Teff 6360-7019 K,
