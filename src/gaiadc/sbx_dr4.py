@@ -50,7 +50,14 @@ def _runner(tap: str):
         return lambda q, up: esa_archive.run(q, upload=up)
     import pyvo
     svc = pyvo.dal.TAPService("https://gaia.ari.uni-heidelberg.de/tap")
-    return lambda q, up: svc.run_sync(q, uploads={"ids": up}, maxrec=20 * len(up) + 10).to_table().to_pandas()
+
+    def run(q, up):          # async: ARI refuses sync queries when busy ("create an asynchronous query")
+        job = svc.submit_job(q, uploads={"ids": up}, maxrec=20 * len(up) + 10)
+        job.run()
+        job.wait(phases=["COMPLETED", "ERROR", "ABORTED"], timeout=3600)
+        job.raise_if_error()
+        return job.fetch_result().to_table().to_pandas()
+    return run
 
 
 def fetch(dr3_ids, tap: str = "ari") -> pd.DataFrame:
