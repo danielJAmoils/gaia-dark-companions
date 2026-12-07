@@ -5,6 +5,20 @@ and why, and the next steps.
 
 ---
 
+## 2026-12-07 (early morning): epoch-RV dark test without the summary gate (scripts/rv_dark_fit.py on 10,988 more)
+- 435,095 epoch-RV rows for 10,979 sources in 1,401 s; 6,879 more with >= 8 valid RVs -> 12,114 fitted in total
+  (data/dr4/rvscreen/all_fit.parquet). Ratio < 0.3: 1.4%; 0.7-1.3: 59%; > 1.3: 29% (fainter, noisier additions).
+- Known dark objects now fitted: 22 (was 11); 86% within 2 sigma of ratio 1; z-spread ~1.5 -> per-star K errors are
+  under-stated for few valid RVs; outliers 1581117310088807552 (3.9 +/- 0.6, 9 RVs), BH1 (-2.6 sigma).
+- Candidate cut (low-mass host M1 <= 1.1, >= 15 valid RVs, |ratio-1| < 2 x 1.5 x err, M2_rv_lo >= 1.25, P < 1.5 T4):
+  9 pass; 5 KNOWN recovered (Gaia BH1, El-Badry 1801110822095134848, ultramassive WD 6475655404885617920, Kadlec's
+  2828547783337411200 and 3798169910636154368). Not in ADS full text or SIMBAD: 640467657778921728 (G 13.1, P 2370 d
+  = 1.18 T4, e 0.64, M2_rv 2.46 [lo 2.01], ratio 1.41 +/- 0.21: luminous not excluded; P/T4 > 1 risk),
+  4600723410759259264 (1.78 [1.49]), 5870509841674585472 (1.58 [1.30]), 3091265538355830144 (1.56 [1.26]).
+  640467657778921728 and 4600723410759259264 had DR3 orbits CONFIRMED by DR4 in the preregistered scoring (Y = 1);
+  their frozen DR3 m2_dark (1.30, 1.38) was just below the 1.4 Msun secondary-test threshold.
+- Output: data/dr4/rvscreen/ns_candidates_v2.csv.
+
 ## 2026-12-07: ADS novelty search (scripts/ads_novelty.py; token in .env, never printed; output data/ads_novelty.txt)
 - (i) DR3->DR4 prospective vetting test: only Arenou+2026 (known). Ours stays new.
 - (ii) DR3 NSS uncertainties: Nagarajan+2024 (PASP 136, 094203) already found ORBIT-SOLUTION PARALLAX errors
