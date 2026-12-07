@@ -5,6 +5,14 @@ and why, and the next steps.
 
 ---
 
+## 2026-12-07 (evening): XP / colour test of the hidden-pair impostor for 5256805503783961472
+- DR4 XP spectrum exists (90 BP transits; XpSummary) but no SyntheticPhotometryGspc row; coefficients not converted
+  (GaiaXPy not installed). Extinction-independent light-fraction test instead (blackbodies; giant L ~340 Lsun,
+  R ~35 Rsun, Teff 4200 K from M_Ks -4.2 and BC_K 2.6 ASSUMED): two 1.85 Msun A stars (8500 K) give BP/G/RP/Ks
+  fractions 0.14/0.08/0.05/0.017 -> system BP-RP bluer by only 0.11 mag, below the ~0.15 mag reddening uncertainty;
+  a single 3.7 Msun B star gives 0.36 mag (and is excluded by the RV test). The A-star-pair impostor would raise
+  K_obs/K_dark to ~1.12 (measured 0.87 +/- 0.16, 1.6 sigma): NOT excluded. Needs a high-resolution spectrum.
+
 ## 2026-12-07 (afternoon, later): reliability map + DPAC BH risk table (gaiadc.bh_reliability; figures/bh_reliability_map)
 - Map (DR3 -> DR4 pairs): fraction physically wrong (|dP/P| > 10% or |da0/a0| > 20%) by P/T3 and significance, e.g.
   P/T 0.9-1.2: 61% (sig 5-10), 50% (10-20), 26% (20-50), 7% (50-100), 0% (> 100); P/T < 0.5: 21% / 7% / 1% / 0 / 0.
