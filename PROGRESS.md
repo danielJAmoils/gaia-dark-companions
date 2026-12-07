@@ -5,6 +5,24 @@ and why, and the next steps.
 
 ---
 
+## 2026-12-07 (midday): literature / survey check and more DR4 epoch data for the mass-gap leads
+- 5256805503783961472 (RA 150.3612, Dec -59.3077, Carina, G 14.93, Bp-Rp 2.60, A_Ks 0.43, M_Ks -4.2; DR3 RUWE 1.61,
+  no DR3 NSS): NOT in SIMBAD (Harvard mirror; nothing within 10", Gaia DR3 id not registered), no web hits, not in
+  GALAH DR4 or APOGEE (SDSS SkyServer apogeeStar DR17/DR19), not in El-Badry+2026 / Muller-Horn / our frozen file /
+  DPAC bh_two_body_orbit. eRASS:3 covered, undetected. Apparently UNSTUDIED; its orbit is new in DR4.
+- DR4 epoch photometry (104 G epochs, 1,965 d): constant to 3.4 mmag (robust), no significant periodicity (best LS
+  FAP 0.47), no power at P_orb or P_orb/2 -> the astrometric orbit is not a variability-induced (VIM-like) artefact.
+- BUG FIXED in cdn_dr4.fetch_rows_rowgroups: large tables split one region into several sector files
+  (RvsEpochParametersSingle 2,160 files / 1,788 regions; EpochPhotometry 33,470 / 1,788, up to 79 per region); only
+  the first file was read. This explained the "missing" epoch RVs of 3124540677225331072.
+- 3124540677225331072 (P 590 d): 23 valid epoch RVs, K = 15.5 +/- 0.7 (boot 14.9-16.4) vs K_dark 21.3 (zp) / 28.2
+  (raw). Parallax-free M2 (RV K + astrometric i 131.1 +/- 3.6) = 1.84 (68% 1.49-2.26; 95% 1.23-2.67). But a dark
+  companion would need plx 0.251 (0.233-0.269) vs Gaia 0.139 +/- 0.011 (~0.184 zp-corrected): 4-6 sigma tension ->
+  astrometric a0 or parallax suspect (blend?). Not a candidate until explained.
+- 5256805503783961472: the same consistency check gives an implied parallax ~0.23 (from K 22.2 +/- 3.8) vs ~0.20
+  zp-corrected: consistent within the 17% K error.
+- Full-sky SBX test via the CDN (scripts/sbx_dr4_cdn.py --full) running.
+
 ## 2026-12-07 (morning, later): DR4 per-transit RVs from the CDN; RV test of the mass-gap lead
 - The Gaia CDN also serves per-transit products: Spectroscopy/RvsEpochParametersSingle (~320 GB), Photometry/
   EpochPhotometry (~7 TB), XpContinuousMeanSpectrum, RvsTwoBodyOrbit, Auxiliary/CommandedScanLaw. Epoch ASTROMETRY is

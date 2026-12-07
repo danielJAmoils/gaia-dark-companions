@@ -119,18 +119,20 @@ def fetch_rows_rowgroups(table_path: str, source_ids, columns) -> pd.DataFrame:
     parts = []
     for region in sorted(set(r for r in reg if r is not None)):
         want = ids[reg == region]
-        file = man.loc[man.region == region, "file"].iloc[0]
-        with fsspec.open(f"{CDN}/{table_path}/{file}", "rb", block_size=2 ** 20) as f:
-            pf = pq.ParquetFile(f)
-            k = pf.schema_arrow.names.index("source_id")
-            groups = []
-            for g in range(pf.metadata.num_row_groups):
-                st = pf.metadata.row_group(g).column(k).statistics
-                if st is None or not st.has_min_max or ((want >= st.min) & (want <= st.max)).any():
-                    groups.append(g)
-            if groups:
-                t = pf.read_row_groups(groups, columns=cols).to_pandas()
-                parts.append(t[t.source_id.isin(set(want.tolist()))])
+        # big tables split one region into several sector files (e.g. RvsEpochParametersSingle: 2,160 files for
+        # 1,788 regions; EpochPhotometry: 33,470): scan every file of the region (bug fixed 7 Dec 2026)
+        for file in man.loc[man.region == region, "file"]:
+            with fsspec.open(f"{CDN}/{table_path}/{file}", "rb", block_size=2 ** 20) as f:
+                pf = pq.ParquetFile(f)
+                k = pf.schema_arrow.names.index("source_id")
+                groups = []
+                for g in range(pf.metadata.num_row_groups):
+                    st = pf.metadata.row_group(g).column(k).statistics
+                    if st is None or not st.has_min_max or ((want >= st.min) & (want <= st.max)).any():
+                        groups.append(g)
+                if groups:
+                    t = pf.read_row_groups(groups, columns=cols).to_pandas()
+                    parts.append(t[t.source_id.isin(set(want.tolist()))])
     out = pd.concat(parts, ignore_index=True) if parts else pd.DataFrame(columns=cols)
     print(f"[cdn-rg] {table_path}: {len(out)} rows for {out.source_id.nunique() if len(out) else 0} sources", flush=True)
     return out

@@ -22,18 +22,21 @@ def main():
     man = c.manifest("Non-single_stars/NssTwoBodyOrbit")
     cached = {p.name.split("_")[1] for p in (c.CACHE / "Non-single_stars__NssTwoBodyOrbit").glob("*.parquet")}
     ids = sb.dr3_source_id.unique()
-    in_cached = pd.Series(c.region_of(ids, man)).isin(cached).to_numpy()
-    ids_c = ids[in_cached]
+    import sys
+    if "--full" in sys.argv:          # download every region file that holds an SBX system (~888 files, ~1.7 GB)
+        ids_c = ids
+    else:
+        ids_c = ids[pd.Series(c.region_of(ids, man)).isin(cached).to_numpy()]
     main_rows = c.fetch_rows("Non-single_stars/NssTwoBodyOrbit", ids_c, COLS).assign(orbit_table="main")
     supp_rows = c.fetch_rows("Non-single_stars/NssTwoBodyOrbitSupp", ids_c, COLS).assign(orbit_table="supp")
     o = pd.concat([main_rows, supp_rows], ignore_index=True)
     supp = set(supp_rows.source_id)
     o = o[(o.orbit_table == "supp") | ~o.source_id.isin(supp)].copy()
     o["dr3_source_id"] = o.source_id
-    print(f"SBX systems in cached regions: {len(ids_c)} of {len(ids)}; DR4 solutions {len(o)} "
+    print(f"SBX systems used: {len(ids_c)} of {len(ids)}; DR4 solutions {len(o)} "
           f"(supp rows {len(supp_rows)}, superseding {len(supp)} sources)")
     m4 = s.pair(o, sb)
-    m4.to_csv(c.CACHE.parent / "sbx" / "sbx_dr4_pairs_cdn.csv", index=False)
+    m4.to_csv(c.CACHE.parent / "sbx" / ("sbx_dr4_pairs_cdn_full.csv" if "--full" in sys.argv else "sbx_dr4_pairs_cdn.csv"), index=False)
     for kind in ("astrometric", "spectroscopic"):
         sel = m4.kind == kind
         print(f"\n== DR4 {kind} vs SBX: n = {int(sel.sum())}  (x = P_SBX / T4)")
