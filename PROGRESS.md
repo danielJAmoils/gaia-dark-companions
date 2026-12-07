@@ -5,6 +5,18 @@ and why, and the next steps.
 
 ---
 
+## 2026-12-07 (evening, later): XP / empirical colour test for the hidden-pair impostor (5256805503783961472)
+- GaiaXPy 3.0.0 installed (user approved; supports DR4). DR4 XpContinuousMeanSpectrum coefficients (CDN row-group read,
+  6 s) -> calibrated spectrum 336-1020 nm (data/dr4/xray/lead856_xp_spectrum.csv).
+- DR4 GSP-Phot gives the lead Teff 6793 K, A_G 4.0 (vs ~4300 K giant from IR). Among 173 similar stars in its 3.4 deg^2
+  region (G 14.2-15.7, BP-RP 2.4-2.8, plx < 0.35), 90% get 3850-4700 K; only 5 get 6500-7000 K and ALL lie within
+  0.3 deg of the lead -> a local Teff-extinction degeneracy, not a property of the lead.
+- Empirical colour test (2MASS + AllWISE via IRSA cone, 0.3 deg; 2,509 neighbours with JHK+W2): predict BP-RP from
+  (J-Ks, H-Ks) [and H-W2] for AAA-quality neighbours with similar J-Ks: robust scatter 0.091 (0.095) mag; lead residual
+  -0.038 (-0.045) mag, 38th (33rd) percentile. Hidden A-star pair predicts ~ -0.11 mag -> NOT excluded (~1 sigma) and
+  no blue excess seen. The lead's AllWISE W2 has a halo flag ('h'); the no-W2 version agrees.
+- XP line test not attempted: diluted A-star Balmer lines would be ~0.5% dips at XP resolution. Spectroscopy needed.
+
 ## 2026-12-07 (evening): XP / colour test of the hidden-pair impostor for 5256805503783961472
 - DR4 XP spectrum exists (90 BP transits; XpSummary) but no SyntheticPhotometryGspc row; coefficients not converted
   (GaiaXPy not installed). Extinction-independent light-fraction test instead (blackbodies; giant L ~340 Lsun,
