@@ -5,6 +5,19 @@ and why, and the next steps.
 
 ---
 
+## 2026-12-06 (late night): SBX external truth, first pass (CDN subset) -> DR4 better than DR3 near the span
+- DR4 vs SBX (identical source_id; 117 cached CDN regions; astrometric solutions n = 393, binned on P_SBX / T4):
+  P/T4 < 0.75: robust sigma(z_P) 0.8-1.4, 0-5% off by > 10%; 0.75-1.0 (n 47): 0.87, 0% |z|>3, 2% off;
+  1.0-1.5 (n 22): 1.56, 9% |z|>3, 14% off; > 1.5 (n 18): 0.61 (large quoted errors), 39% off. No median bias.
+- DR3 vs SBX, same rules (all sky, n 223, binned on P_SBX / T3): 0.75-1.0 (n 35): 1.37, 14% |z|>3, 3% off;
+  1.0-1.5 (n 18): 2.87, 22% |z|>3, 61% off.
+- Reading: for BRIGHT, well-studied binaries (SBX median G ~8) DR4 is clearly better behaved than DR3 at the same P/T;
+  the "self-similar in P/T" transfer over-states DR4's problems. The large DR3 failure fractions of the 160k
+  calibration (33-44% off at 0.8-1.0) are not seen for bright SBX stars -> they come from fainter / lower-significance
+  orbits. DPAC BHs are mostly G ~ 15: next, a G- and significance-matched DR3->DR4 calibration (no download needed).
+- Caveats: small n per bin; SBX selection (bright, long-studied); DR4 subset limited to cached sky regions (the full
+  SBX run needs 888 files / 1.7 GB from the CDN, or the queued ARI job).
+
 ## 2026-12-06 (late night): acceleration idea TESTED -> weak; Gaia CDN targeted reads (gaiadc.cdn_dr4)
 - gaiadc.cdn_dr4: reads only the DR4 bulk parquet files (Gaia CDN) that contain given source_ids. Region names = base
   pixel (0-9AB) + base-4 nested HEALPix digits (adaptive level 2-6); verified on region 0010 (500/500 ids map back).
