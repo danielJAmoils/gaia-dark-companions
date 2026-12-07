@@ -5,6 +5,15 @@ and why, and the next steps.
 
 ---
 
+## 2026-12-06 (late night): significance, not brightness, controls long-period reliability (DR3 -> DR4, exploratory)
+- At P/T3 0.7-1.2 (n 47,190): P off by > 10% in 53% (sig 5-10), 40% (10-20), 19% (20-50), 2.5% (> 50); ln f_M
+  scatter 0.28 / 0.20 / 0.11 / 0.05. G-binned versions differ much less (off10 at 0.9-1.2: 26% G<11, 42-57% fainter).
+- This reconciles the SBX test (bright, high-significance stars behave) with the 160k calibration (dominated by
+  modest significance). Most DPAC solid BHs have significance 30-990 -> long-period masses look sound; at risk:
+  BH6 (sig 8.7, P/T4 1.47), BH23 (16, 1.07), BH5 (7.2, 0.58); also BH22 (16.6) and BH16 (21.6) at shorter P/T.
+- Plan for the paper section / short note: a reliability map in (P/T, significance), validated on SBX (DR3 and DR4),
+  applied to the DPAC BHs as calibrated error bars / risk flags; Kepler degeneracy as the reason f_M survives.
+
 ## 2026-12-06 (late night): SBX external truth, first pass (CDN subset) -> DR4 better than DR3 near the span
 - DR4 vs SBX (identical source_id; 117 cached CDN regions; astrometric solutions n = 393, binned on P_SBX / T4):
   P/T4 < 0.75: robust sigma(z_P) 0.8-1.4, 0-5% off by > 10%; 0.75-1.0 (n 47): 0.87, 0% |z|>3, 2% off;
