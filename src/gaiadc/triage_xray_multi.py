@@ -80,7 +80,9 @@ def candidate_union() -> pd.DataFrame:
     return pd.concat([c, mh, bh3], ignore_index=True).drop_duplicates("source_id")
 
 
-def xmatch(c: pd.DataFrame, batch: int = 200) -> pd.DataFrame:
+def xmatch(c: pd.DataFrame, batch: int = 200, cache_dir=None) -> pd.DataFrame:
+    """cache_dir: where the per-catalogue raw matches are cached. The cache is keyed only by catalogue,
+    so a different input sample MUST use a different cache_dir."""
     import time
     import pyvo
     from astropy.table import Table
@@ -88,7 +90,7 @@ def xmatch(c: pd.DataFrame, batch: int = 200) -> pd.DataFrame:
     svc = pyvo.dal.TAPService(HEASARC_TAP, session=_TimeoutSession(timeout=(30, 300)))
     out = []
     for cat, cfg in CATS.items():
-        cache = INTERIM_DIR / f"xmatch_raw_{cat}.parquet"
+        cache = (cache_dir or INTERIM_DIR) / f"xmatch_raw_{cat}.parquet"
         if cache.exists():
             out.append(pd.read_parquet(cache)); print(f"{cat}: cached", flush=True); continue
         parts = []

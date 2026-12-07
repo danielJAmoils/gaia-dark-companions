@@ -5,6 +5,31 @@ and why, and the next steps.
 
 ---
 
+## 2026-12-06: X-ray census of the DPAC DR4 black holes (gaiadc.xray_dr4bh; exploratory, phase 2)
+- Post-DR4 literature scan first (notes/IDEAS.md): no X-ray study of the 26 DPAC BHs yet; DPAC (Sect. 4.3) only notes
+  BH10 <-> 2SXPS J195054.5+354149. Fast epoch-astrometry refitters active (Wen & Liao, LB-1 / AS 386); NS-range DR4
+  candidates already posted (Kadlec, Zenodo 4 Dec).
+- Sample: all 126 rows of gaiadr4.bh_two_body_orbit (confidence 1/2/3 = 26 solid / 29 uncertain / 71 refuted). DR4
+  gaia_source (ARI: teff, logg, ag, ebpminrp verified in TAP_SCHEMA) + the orbit parallax. BH15 star replaced by the DPAC
+  SED values (Teff 4431 K, R 49 Rsun, d 2.76 kpc; their GSP-Phot is flagged unreliable); BH21's star is a WD (no wind).
+  Giant flag from R(L, Teff) > 3 Rsun (GSP-Phot logg was unreliable: BH21 had logg 1.2). triage_xray_multi.xmatch got a
+  cache_dir argument (its cache is keyed by catalogue only; reusing it would have returned the DR3 matches).
+- eRASS:3: 11/26 solid BHs covered, 1 "detection" (BH24, 4.4" offset, 11 cts) that is AMBIGUOUS: a G = 14.9 K star at
+  560 pc sits 7.2" away inside the error region (its log Lx/Lbol would be ~-3, a normal active star). Not claimed.
+- Wind accretion (validated model): the 20 dwarf-companion BHs are predicted at 1e18-1e26 erg/s vs limits ~1e30: X-rays
+  cannot test them. Giants: BH2 2e29 at v_w = 20 km/s (limit 5.9e30, consistent with Rodriguez+2024), BH3 1e28,
+  BH15 6e32 (20 km/s) / 5e31 (v_esc), i.e. F ~ 5e-14 .. 7e-13 erg/s/cm^2 before absorption (A_V 4.2 -> N_H ~ 1e22).
+  BH15 is by far the best X-ray test among the DPAC BHs.
+- Archival pointings (HEASARC master tables): CHANDRA DDT "Gaia BH15", PI Cappelluti, 20 ks, cycle 27, status
+  UNOBSERVED, listed time MJD 61465 = 2027-03-01 (may be a placeholder). So the BH15 X-ray test is already claimed
+  observationally; a published PREDICTION before those data is still possible. Also Chandra on BH1 (Rodriguez DDT), BH2
+  (El-Badry DDT), BH3 (Pacucci DDT, 10 ks).
+- Uncertain DPAC candidates with archival X-ray matches: 5876932703214903296 (hot massive star; CSC soft, Gamma ~4 /
+  kT ~1 keV: wind-shock emission, dropped); 4060423843624457728 (luminous giant R ~110 Rsun, M1 5.8, d ~5 kpc near the
+  Galactic centre; 2CXO J173707.2-282323 at 0.0", weak (3.4 sigma) but HARD (no soft counts; N_H,gal 6e22), variable flag;
+  chance coincidence ~1e-3 from 77 CSC sources within 10'). L_X ~1e32 vs wind prediction ~6e32 (20 km/s). A LEAD.
+- Tests: tests/test_xray_dr4bh.py (dwarf vs giant vs WD classification, BH15 override). Output data/dr4/xray/bh_xray.csv.
+
 ## 2026-12-03 (later): vetting of NEW DR4 candidates (gaiadc.vet_dr4; exploratory, phase 2)
 - Bugs fixed during the run: DR3 source_ids corrupted to float64 in a left merge (17/26 DPAC BHs had lost their
   photometry; preregistered scoring unaffected, its ids are exact integers); giants without an asteroseismic M1 passing;
