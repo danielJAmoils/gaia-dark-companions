@@ -5,6 +5,28 @@ and why, and the next steps.
 
 ---
 
+## 2026-12-06 (later): Task B started: long-period reliability calibration; epoch-astrometry fitter (exploratory)
+- gaiadc.longp_calib (DR3 -> DR4, 160,542 pairs; DR4 as reference, its P errors are ~4x smaller; bins chosen after DR4):
+  * DR3 PERIOD errors under-stated x1.4 (flat) for P/T3 < 0.7, x1.7-1.9 at 0.8-1.0; 33-44% of periods off by > 10%
+    at P/T3 0.8-1.0 (quoted 5-8%). a0 errors x1.05-1.4 short, x1.5-1.6 at 0.8-1.0.
+  * MASS FUNCTION with correlation-aware DR3 errors (corr_vec rows: all 31,878 AstroSpectroSB1 + 2,879 Orbital):
+    inflation ~x1.3-1.45 (AstroSpectroSB1) and ~x1.0-1.25 (Orbital), roughly FLAT in P/T3; median bias +0.3..+2%.
+    Reason: at long P the P and a0 errors are strongly correlated (rho 0.6-0.98) along a Kepler-like degeneracy:
+    d ln a0 / d ln P = 0.72-0.79 for P/T3 >= 0.7 (Kepler 2/3 keeps a0^3/P^2 fixed). Partial orbits pin the mass
+    function much better than P or a0.
+  * Tails: |z_F| > 5 for 1.4% at P/T3 0.9-1.2 vs 0.3% below 0.7 (Gaussian 6e-7).
+  * Preliminary reading for the DPAC BHs (if self-similar in P/T): long-period masses are probably right to ~1.2-1.4x
+    their quoted errors, with a ~1% per-system chance of a > 5 sigma error. NOT "BH15 is wrong". The transfer
+    assumption still has to be tested (SBX truth, epoch-astrometry truncation, gaiamock).
+- gaiadc.sbx_dr4 (DR4 vs SBX ground-based orbits vs P/T4, binned on the SBX period): written; not yet run because the
+  ESA archive returned 503 and ARI "too busy" (retry loop running). Bibcodes without a recognisable year are dropped.
+- gaiadc.epoch_fit (fork agent): 1-D along-scan model (5 astrometric + Thiele-Innes, grid in P/e/T), MC mass function,
+  profile likelihood in P; 5 synthetic tests pass. NOT validated on real data: the ESA data server (DataLink epoch
+  astrometry) returned 503 for ~30 min; DR4 epoch-astrometry column names in transits_from_table are from the data
+  model and unverified. DPAC's own DR4 NSS solutions for the 26 solid BHs saved (data/dr4/epoch/): BH3 Orbital-only
+  P 4143 +/- 96 d vs the RV-combined 4400 d (2.7 sigma; P/T4 ~2); BH15 2644 +/- 108 d vs combined 2620.7 +/- 3.5.
+- Tests: 121 pass.
+
 ## 2026-12-06: X-ray census of the DPAC DR4 black holes (gaiadc.xray_dr4bh; exploratory, phase 2)
 - Post-DR4 literature scan first (notes/IDEAS.md): no X-ray study of the 26 DPAC BHs yet; DPAC (Sect. 4.3) only notes
   BH10 <-> 2SXPS J195054.5+354149. Fast epoch-astrometry refitters active (Wen & Liao, LB-1 / AS 386); NS-range DR4
