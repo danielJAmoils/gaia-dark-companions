@@ -1,136 +1,176 @@
-# Handoff: gaia-dark-companions (written 27 Nov 2026 for the next agent)
+# Handoff: gaia-dark-companions (written 6 Dec 2026, after the Gaia DR4 release)
 
-Read this first, then `PROGRESS.md` (newest entries at the top) and `PREREGISTRATION.md`. This file says what the project is, how the user wants to work, what exists, what is pending, and what to do next. Where this file and the code disagree, the code and `PROGRESS.md` win. Check them.
+Read this first, then the newest entries at the top of `PROGRESS.md`, then `PREREGISTRATION.md` (especially Sect. 9). Where this file and the code disagree, the code and `PROGRESS.md` win. Check them.
 
 ---
 
-## 1. The project and its goals
+## 0. Start here: three tasks, in this order
 
-**User:** Daniel Amoils, a Princeton physics/ECE undergraduate with an X-ray astronomy background. He wants to **learn the astrophysics and statistics** and to **publish novel research**, with an aspirational goal of **finding new dark companions** (neutron stars and black holes) in Gaia data.
+### Task A: second-pass vetting of NEW DR4 dark-companion candidates (time-sensitive)
 
-**Core asset, already done and FROZEN:** a preregistered test of how well DR3-only vetting methods predict which Gaia DR3 astrometric orbits Gaia DR4 (released **2 Dec 2026**) reproduces.
-- Frozen predictions: `predictions/dr3_frozen.csv`, SHA-256 `ec3c5d32ebe9400db8c958900d41bc65b13e8beaa0bba9bdf2312221d13ac26d`, freeze commit `71140c0` (26 Nov 2026), `--candidate-source tail`.
-- **NEVER modify, regenerate or overwrite `predictions/dr3_frozen.csv`.** `.gitattributes` stores it byte-exact (`predictions/** -text`).
-- `PREREGISTRATION.md` is binding. Later changes go **only** into its Sect. 9 (Deviations), dated, and must say whether they were made before or after DR4 data existed. Sect. 9.1 adds an exploratory giant/dwarf split plus a clarification.
+**Why now:** DPAC published only a black-hole list (`gaiadr4.bh_two_body_orbit`, 126 entries, M2 ≳ 3 Msun). The neutron-star and mass-gap range (1.4–5 Msun) is mostly unclaimed, but other groups are mining DR4 now. If this is not done within days to a couple of weeks, drop it.
 
-**Phase 2 (exploratory, post-freeze):** multiwavelength and archival triage of the candidates. It must never alter the frozen file. Anything committed before DR4 counts as a dated pre-DR4 prediction (`phase2/`).
+**What exists:** `src/gaiadc/vet_dr4.py` (run: `PYTHONPATH=src python -m gaiadc.vet_dr4 --tap esa --xray`). Outputs are in `data/dr4/vetting/` (gitignored):
+- `dr4_highfm_orbits.parquet`: 181,791 DR4 Orbital + AstroSpectroSB1 orbits with f_M ≥ 0.2, from the main and `_supp` tables, matched to DR3;
+- `dr4_stage1.parquet`: frozen-method masses for all of them;
+- `dr4_vetted.csv`: stage 2, 51,916 rows with the asteroseismic giant M1, the Simon cut, the AstroSpectroSB1 luminous flag and eRASS:3;
+- `dr4_vetted_noxray.csv`.
 
-**Strategic framing, agreed with the user:**
-- Individual real candidates will probably be found quickly by well-equipped teams on DR4 day (El-Badry, Shahaf, Simon, Andrews and others, and Gaia DPAC), because we have no telescope time.
-- What cannot be scooped: the preregistered benchmark, the dated pre-DR4 predictions, and **methodological findings about what fools the vetting**.
-- So frame the paper as "how well can DR3 predict DR4, and what fools the vetting". Treat candidates as case studies. If a candidate looks real and nobody else has it, the user could approach a group with telescope access.
+Every step is cached, so a rerun is fast.
 
-## 2. How the user wants you to work (his rules, verbatim where quoted)
+**First-pass result:**
+- 25,368 pass; 20,933 have m2_cal ≥ 1.4, of which 320 are at 3–5 Msun and 31 at ≥ 5 Msun.
+- **Validation against DPAC:** 20 of 25 solid BHs pass. Of our 31 passes at ≥ 5 Msun, **28 are in DPAC's BH table**.
+- **New, not in DPAC's table (≥ 5 Msun, all giants with the calibrated M1):** 5256805503783961472 (P 856 d, M2 6.2), 3124540677225331072 (590 d, 5.2), 3130230478098419584 (1694 d, 5.0). These are leads only.
+- The 20,933 are far too many to be compact objects. Most are giants with imperfect M1 or hidden triples.
 
-- "I can run things on a laptop only. Keep data and compute small." Large downloads need a reason. A HEASoft Docker image (7.8 GB) and AtomDB (1.3 GB) were approved and already exist.
-- "Don't invent column names, source IDs, paper results or citations. Check the Gaia data model and the papers, and tell me when you couldn't verify something." Mark unverified facts as such. `papers/REFERENCES.md` records what was read and how ([PDF] vs [abs] vs search summary).
-- "Write tests for the physics (units especially). Validate every calculation on known systems before running it on everything." Known systems: Gaia BH1 and BH2 (`src/gaiadc/known_systems.py`), plus the El-Badry measured orbits quoted in the tests.
-- "Explain the astrophysics and statistics as we go. I want to learn this, not just have it run." Explain *why*, in plain language, with intuition before jargon.
-- "Ask before any big design decision. Small ones, decide and note in PROGRESS.md."
-- Be honest about uncertainty and mistakes. Correct errors in `PROGRESS.md` the same day and tell him. The user responds well to "I was wrong, here's the fix". He asked "are you sure?" once, and an audit found real errors.
-- Disclose anything chosen after seeing data ("post hoc").
-- Commits end with the attribution line from the system reminder. Push after committing. Work on `main` (the user's practice so far).
-- **The user plans to make the GitHub repo public before 2 Dec.** That is his action, not yours. Never publish, deposit (Zenodo or OSF), or post anything externally without explicit permission.
+**What to add (the second pass):**
+1. **DR4 reliability diagnostics.** Most of the 9 DPAC-refuted candidates that pass our kit were refuted for "bad bootstrap".
+   - `bootstrap_probability`: it exists in `nss_two_body_orbit` for some solution types and is null for all `_supp` rows. Verify which types have it.
+   - The `gaiadr4.spurious_signal` table (`astro_scanangle_ampl35_over_error`, `astro_circ_freq`, `astro_circ_freq_fap`, `astro_circ_scanangle_freq_offset`). The DR4 docs suggest |offset| < 1.5e-3 d⁻¹ for "unaffected" periodograms, but give no threshold for `ampl35_over_error`. Calibrate cuts on the DPAC solid vs refuted sets, and report that the cuts were chosen that way.
+   - `flags` bits.
+2. **Period relative to the DR4 span (~2000 d).** The central lesson from DR3 (below): orbits with P/T ≳ 0.65 had biased periods and mass functions. Flag or drop P/T4 > 0.65, or report it as a reliability tier.
+3. **Hidden-triple / luminous-companion test.**
+   - `gaiadr4.all_source_rvs.fraction_double_lined` > 0 suggests SB2;
+   - `vbroad`;
+   - for AstroSpectroSB1, a0/a1 (already in the kit as `r_a0a1`, `z_a0a1`; it uses uncorrelated errors, so add `correlations` if time allows);
+   - a test that M2 > M1 while showing no second set of lines.
+4. **M1 for luminous giants.** BH3, BH15 and BH17 fail because they lie outside the APOKASC-3 coverage (`giant_outside_coverage`). Consider DR4 FLAME masses. Creevey et al. 2026 (arXiv:2607.00264) report DR4 FLAME giant masses within ~7% of asteroseismology, unlike DR3 FLAME, which we found to be ~2× too high. **Test DR4 FLAME on APOKASC-3 before using it.**
+5. **Output.** A short, tiered, documented candidate table (ID, P, M1, M2 range, flags, reason codes), validated against the DPAC solid, uncertain and refuted sets. Present it as candidates for follow-up, not discoveries.
 
-## 3. Environment and practical gotchas
+**Ask the user before** publishing or posting a candidate list anywhere.
 
-- **Platform and Python:** Windows 11. Use Git Bash or PowerShell. Python 3.14.5 with scikit-learn 1.9.0, numpy 2.4.6, pandas 3.0.5 (`requirements-lock.txt`).
-- **Running code:** `PYTHONPATH=src python -m gaiadc.<module>`; tests with `PYTHONPATH=src python -m pytest -q` (71 tests, all passing as of 27 Nov). `statsmodels` is **not** installed; use scikit-learn or scipy.
-- **Data:** `data/` is gitignored. Raw: `data/raw/`; derived: `data/interim/derived.parquet` (all 168,065 DR3 orbits with derived masses, `dm_ms`, etc.) and `features_full.parquet`.
-- **Services:**
-  - **CDS (VizieR, SIMBAD Strasbourg) was often unreachable.** Use the mirrors: VizieR `https://vizier.cfa.harvard.edu/viz-bin/asu-tsv` and SIMBAD TAP `https://simbad.cfa.harvard.edu/simbad/sim-tap`.
-  - SIMBAD `ref` joins on `oidbib`, and `year` is a reserved word.
-  - **Gaia TAP:** ARI mirror `https://gaia.ari.uni-heidelberg.de/tap` (supports uploads). HEASARC TAP: `https://heasarc.gsfc.nasa.gov/xamin/vo/tap` (has eRASS1 but not eRASS:3).
-  - **SDSS:** DR19 SQL at `https://skyserver.sdss.org/dr19/SkyServerWS/SearchTools/SqlSearch`; `mwm_apogee_allvisit` has `gaia_dr3_source_id`.
-  - **eROSITA DR2:** `https://erosita.mpe.mpg.de/erodat/` (JSON cone search; upper limits through `upperlimit/service_multi`).
-  - **lightkurve:** search by `"KIC10267850"`; "KIC 10267850" with a space returned nothing.
-- **Physics conventions, verified, each one a past or near bug:**
-  - DR3 `t_periastron` is in days relative to J2016.0 = JD 2457389.0.
-  - Thiele-Innes A, B, F, G are in **mas**. For `AstroSpectroSB1`, **C and H are in au**, not mas. Verified with BH2 (K from C, H = 27.0 vs 25.23 km/s measured) and with the population (median a0 sin i / (√(C²+H²) ϖ) = 0.98).
-  - For pure `Orbital` solutions the RV curve is known **only up to its sign** (ω vs ω + π; Halbwachs+2023 App. B). For `AstroSpectroSB1`, ω₁ = atan2(C, H).
-  - eROSITA upper-limit band codes (inferred, not documented): `'024'` = 0.2–2.3 keV, `'023'` = 2.3–5 keV. The wrong one weakens limits ~10×.
-  - VizieR eROSITA fluxes in "mW/m2" are equal to erg s⁻¹ cm⁻².
-  - Survey RVs (APOGEE, LAMOST) are **unreliable for hot stars** (Teff ≳ 7,000 K).
-  - The primary mass comes from the Mamajek main-sequence relation and is **inflated ~2× for giants** (BH2 calibrator). Gaia FLAME masses are just as bad for giants (BH2: 2.60 vs 1.07 measured).
-  - Lbol bolometric corrections (`triage_erass3.bc_g_table`) are valid only for Bp−Rp ≤ 4.
+### Task B: are DR4's long-period orbits and black-hole masses more uncertain than quoted?
 
-## 4. What exists (key files)
+**Motivation, measured:**
+- In the DR3→DR4 comparison of our 160,542 matched orbits, the ratio f_M(DR4)/f_M(DR3) has scatter ≈ ±15% for P/T3 < 0.6. At P/T3 ≈ 0.8–1.0 the 84th percentile reaches +30–40%, with a median shift of +5–7%.
+- DR4 periods are a median 24% longer than DR3 for P3 > 0.65 T3.
+- Arenou et al. 2026 (DR4 astrometric binaries, Sect. 4.2) say the DR3 and DR4 distributions of P/T have the same shape. So DR4 orbits near DR4's span (T4 ≈ 2008 d) may carry similar hidden bias.
 
-| Area | Files |
+**At stake:** 13 of DPAC's 26 BHs have P/T4 > 0.6. Gaia BH15 is the record "37.4 Msun" (±5%, P/T4 = 1.3); BH12 and BH18 are quoted at ±4%. DR4 gives BH3 31.1 Msun, against 32.7 ± 0.8 from the RV-anchored analysis of Panuzzo et al. 2024.
+
+**Steps:**
+1. Compute the **excess** scatter: normalised DR3–DR4 differences against P/T3, beyond what both releases' quoted errors predict. Separate the error inflation (≈ 1.48× in P and 1.19× in a0 overall; see below) from the bias at long periods.
+2. **Anchors:** BH2 (RV orbit, El-Badry+2023b), BH3 (Panuzzo+2024), the Kepler pulsation-timing set (`phase2/kepler_pm_vs_dr3_pre_dr4.csv`), and SBX spectroscopic orbits (`labels/labels_v2.csv` plus `data/external/sbx`) as external truth for both releases.
+3. **Injection-recovery** with `gaiamock` (El-Badry+2024, arXiv:2404.14127, in `papers/`; check it is installable). This tests whether DR4's ~66-month fits bias long periods the way DR3's 34-month fits did.
+4. Produce corrected mass ranges for the DPAC BHs at large P/T4.
+
+Frame this as an independent reliability check. Do not claim DPAC is wrong without strong evidence.
+
+### Task C: loose ends
+
+- **GALEX UV for KIC 10267850 = Gaia DR3/DR4 2127900555635640832** (RA 289.254087, Dec 47.3141).
+  - My VizieR IDs `II/312/ais` and `II/335/gr6_7` returned no title, so they are wrong. Look up the correct GALEX GR6/7 catalogue ID (e.g. via the VizieR search) or use MAST/CasJobs.
+  - A UV excess would favour a hot, young massive WD over an NS. An old, cool WD gives no excess, so a non-detection does not decide it.
+- **ADS novelty search.** Several novelty claims rest on web searches only. The user may need to create an ADS API token; ask them to put it in `.env` as `ADS_TOKEN`. Check:
+  - (i) any prospective test of DR3-only vetting against DR4 (Arenou+2026 published the bare "6.5% of DR3 orbits not confirmed", presence only);
+  - (ii) whether a ~1.5× underestimation of DR3 NSS orbit errors is published (Arenou+2026 say the uncertainties "look correctly estimated", which contradicts us);
+  - (iii) population-level use of the a0/a1 luminous flag (the method itself is in Arenou+2023 / DR3 `binary_masses`);
+  - (iv) DR3 vs Kepler pulsation-timing orbits at sample level;
+  - (v) the size of the giant-mass bias in dark-companion work;
+  - (vi) sample-level eROSITA wind-accretion tests;
+  - (vii) KIC 3975085 and KIC 10267850 by name.
+
+---
+
+## 1. The project and its status
+
+**User:** Daniel Amoils, a Princeton physics/ECE undergraduate with an X-ray background. He wants to learn the astrophysics and statistics and to publish novel research. See the memory notes.
+
+**Core asset:** a preregistered test of how well DR3-only vetting predicts which DR3 astrometric orbits DR4 confirms.
+- Frozen 26 Nov 2026: `predictions/dr3_frozen.csv`, SHA-256 `ec3c5d32…3ac26d`. **NEVER modify it.**
+- Repo made public on 1 Dec, before DR4.
+- **DR4 released 2 Dec 2026.** The scoring is DONE and committed: `results/dr4_scoring.json` (SHA-256 `e693728d…bd83aa`) and `results/dr4_outcomes.csv`, commit `f1148e5`.
+
+**Preregistered result** (3σ outcome, 167,757 sources): 15.4% of DR3 orbits not confirmed.
+
+| Score | AUC [95% CI] |
 |---|---|
-| Core pipeline | `src/gaiadc/` (query, derive, physics, primary_mass, features, labels, model) |
-| Freeze and DR4 scoring | `src/gaiadc/freeze.py`, `score_dr4.py`, `dr4_runner.py` (fetch / score / rehearse). Secondary outcome Y2 implemented and tested |
-| Labels | `labels/labels_v1.csv` (71, compact-object tail), `labels/labels_v2.csv` (v1 + 207 SBX; 278 orbit labels) |
-| X-ray (eRASS1) | `triage_xray.py`, `triage_xray_multi.py` |
-| X-ray (eRASS:3, DR2) | `triage_erass3.py`; `phase2/XRAY_HYPOTHESIS_PRE_DR4.md` + `erass3_flags_pre_dr4.csv`; test code `phase2_xray_test.py` |
-| XMM case study | `scripts/xmm_flare_split.py`, `xspec_fit_3397.py`, `xmm_3397_keytest.py`; recipe in `docker/heasoft/RECIPE.md` |
-| TESS rotation | `triage_tess.py` (an earlier sample-level claim was RETRACTED after confound checks; see PROGRESS) |
-| Archival RVs | `rv_archival.py`; `phase2/RV_ARCHIVAL_PRE_DR4.md` (+ amendment); `rv_archival_pre_dr4.csv` and `_amended.csv` |
-| Logs and references | `PROGRESS.md` (full history, all corrections), `papers/REFERENCES.md`; PDFs in `papers/` are gitignored and local only |
+| primary classifier | 0.560 [0.557, 0.564] |
+| tail-trained model | 0.595 |
+| Simon cut | 0.568 [0.565, 0.571] |
+| significance | 0.517 [0.513, 0.521] |
 
-## 5. Key results so far (details and caveats in PROGRESS.md)
+- Primary − significance = +0.043; primary − Simon = −0.008.
+- Y2 (dark companion survives): 797 / 425, AUC 0.60.
+- With the asteroseismic giant M1 (9.2), surviving giants fall from 399 to 245.
+- Hypotheses: H3 supported; H9 significant in the opposite direction; the rest not significant.
 
-- **Pre-freeze CV:** the primary model (gradient-boosted trees, labels_v2, no mass features) reaches AUC 0.948, against 0.950 for DR3 `significance` alone. The stated expectation is |ΔAUC| < 0.03; "machine learning ≈ significance" is the expected headline.
-- **Secondary-test candidates:** 1,344 unlabelled, non-vetoed sources with m2_dark ≥ 1.4 Msun. Mass bins: 1,204 at 1.4–2, 137 at 2–3, **only 3 at ≥ 3**. **65% are giants** (`dm_ms` < −2), whose companion masses are probably inflated.
-- **X-ray (eRASS:3):** 49 detections among 1,088 covered sources. All have log Lx/Lbol between −5.8 and −3.4, the coronal range. No accretion signature. The limits are shallow (median Lx < 8e30 erg/s).
-- **3397077345955454080 (XMM):** a flaring active star. Lesson: unscreened pipeline spectra can produce fake hard tails.
-- **Archival RVs:** 139 candidates tested, 14 decisive. Every "inconsistent" verdict was a hot star (withdrawn, pre-DR4 amendment). Every "supported" verdict was a cool giant.
-- **KIC 10267850 = Gaia DR3 2127900555635640832** (F3 dwarf, P = 303 d, AstroSpectroSB1, unstudied):
-  - the companion mass is **unresolved, 1.05–1.45 Msun** (massive white dwarf or neutron star);
-  - Gaia is internally consistent (K = 20.3 km/s), while 3 APOGEE visits prefer K = 16.4;
-  - Kepler never observed it, and its TESS photometry is too weak for pulsation timing;
-  - **DR4 epoch RVs should settle it.**
+**Lessons, exploratory, all in PROGRESS** (the main scientific content of the paper):
+- **Audit:** the code is correct. DR3 errors are underestimated ~1.5× (robust σ of the normalised DR3–DR4 differences: 1.48 in P, 1.19 in a0; 1.6× for AstroSpectroSB1). The failure rate is flat with significance.
+- **Breakdown of the 18,646 failures that have a DR4 orbit:**
 
-## 6. What to do next, in order
+  | Cause | Share |
+  |---|---|
+  | long period (P3 > 0.65 T3; DR4 P a median 24% longer) | 52% |
+  | would pass with errors × 1.48 | 27% |
+  | tiny change still > 3σ | 10% |
+  | large change at short or intermediate P | 9% |
+  | aliases | 2% |
 
-### DONE 27 Nov: Task 6, giant-mass calibration (see `phase2/GIANT_MASS_PRE_DR4.md` and PROGRESS.md)
-APOKASC-3 shows m1_ms is x1.7 (RGB) to x2.1 (RC) too high, and FLAME too. The IR-CMD kNN calibration (`giant_mass.py`) leaves
-293 of the 879 giant candidates at m2 >= 1.4 and 0 at >= 3. Open: a figure for the paper; whether to add the m1_cal Y2 variant
-to prereg Sect. 9 as 9.2 (it is currently only in the phase-2 note; ask the user).
+- **7,215 DR3 orbits have no DR4 astrometric orbit:** ~800 reappear in acceleration or multiple-orbit tables, and 1,840 have SB1/EB/VIMO solutions. They are concentrated at P < 300 d.
+- **Loosened outcomes:** with |ΔP/P| < 10% and |Δa0/a0| < 20%, the primary AUC is **0.77** and significance 0.75. So the vetting predicts "roughly right" but not "right within the quoted errors". Presence-only gives 0.54.
+- **DPAC BHs vs DR3:** only BH1 and BH2 had DR3 orbits; 23 of 26 had DR3 RUWE > 1.4 but no NSS solution, including short-period ones (BH17 22 d, BH22 104 d).
+- **KIC 3975085:** the companion is luminous (DR4 a0 sin i / Kepler a1 sin i = 0.70 ± 0.01). The pre-DR4 prediction of a luminous companion was confirmed; the period prediction failed (DR4 844 d).
+- **KIC 10267850:** the DR4 SB1 and astrometric orbits are consistent with a dark companion of **1.34–1.38 Msun** (WD or NS). DR4 RVS shows `fraction_double_lined` = 0 in 44 transits, with vbroad 18.5 km/s. It needs a high-resolution spectrum and a better M1 (DR4 RVS gives Teff 6360 K, log g 3.7; DR3 gave 7019 K, 4.18).
+- **Novelty corrections:**
+  - Arenou+2026 published the bare DR3→DR4 statistic;
+  - Müller-Horn+2026 also used APOKASC-3 for giant masses;
+  - the a0/a1 method is in Arenou+2023;
+  - pulsation timing × DR4 was announced by Murphy's group (Dholakia+2024).
 
-### (original plan, kept for reference) Task 6, calibrate giant masses across many stars
+  What remains ours: the preregistered vetting test, the failure breakdown, the error-calibration finding, and the giant-mass and luminous lessons.
 
-- **Why:** both the main-sequence and FLAME masses overestimate the BH2 giant ~2×, but that is one star. If the bias holds broadly, most DR3 "≥ 1.4 Msun dark companions" around giants are artefacts. That is a useful, publishable methodological result for anyone using DR3 or DR4 mass functions, and it decides how to read the secondary test (prereg Sect. 9.1).
-- **Plan:**
-  1. Find giants with independent masses, preferably asteroseismic:
-     - APOKASC (Kepler field; check which release is current and public);
-     - K2 and TESS asteroseismic catalogues;
-     - APOGEE-derived masses (for example astroNN, or a DR19 value-added catalogue).
-     **Verify every catalogue's existence, columns and mass definition before using it; do not assume names.**
-  2. Cross-match with Gaia DR3 by source_id where possible. Use ALL DR3 giants with orbits (`derived.parquet`, `dm_ms` < −2), and if there are too few, any Gaia DR3 giants: the bias is about the mass method, not the orbit.
-  3. Compare `m1_ms` (main-sequence relation, recomputed with `primary_mass.py`) and `mass_flame` with the independent masses. Show the bias and scatter as functions of `dm_ms`, log g, Teff and evolutionary state (RGB vs red clump, if the catalogue provides it).
-  4. Build a calibrated M1 for giants (a simple empirical correction, or the independent mass where it exists). Recompute m2 for the 879 giant candidates and report how many stay ≥ 1.4 and ≥ 3 Msun. Do NOT touch the frozen file; this is exploratory.
-  5. Tests: units, BH2 as a known system, and a check that the correction leaves dwarfs unchanged.
-  6. If it is finished before 2 Dec, commit it as a dated pre-DR4 note, because DR4 cannot check masses but readers will want to know it came first.
-- Ask the user before making a big methods choice, for example which mass catalogue is the "truth".
+**Paper:** `paper/draft_intro_methods.md` (committed before scoring). It is a working draft: the user plans to rewrite it in his own words. Results sections are placeholders.
 
-### DONE 27 Nov: Task 7 (see phase2/WIND_ACCRETION_PRE_DR4.md). Also done: prereg 9.2 + its code, giant-mass figure.
-### DONE 27 Nov: Task 8 (phase2/A0A1_CHECK_PRE_DR4.md): r > 1 is NOT an impostor flag; r < 1 IS a luminous-companion flag.
-### DONE 1 Dec: dry run. START HERE on 2 Dec: follow DR4_DAY_CHECKLIST.md (release ~12:00 CET).
+## 2. How the user wants you to work
 
-### (original plan, kept) Task 7, a wind-accretion model for the eROSITA limits
+- "Laptop only; keep data and compute small." Ask before large downloads.
+- "Don't invent column names, source IDs, paper results or citations." Verify; mark anything unverified. (In this session I once used an unverified TIC ID and logged it as a mistake.)
+- Write tests for the physics; validate on known systems (BH1, BH2, BH3, the DPAC BH table).
+- Explain the astrophysics and statistics as you go; he wants to learn.
+- Ask before big design decisions; decide small ones and note them in PROGRESS.
+- Be honest about mistakes and correct them the same day.
+- Disclose anything chosen after seeing data ("post hoc" / "exploratory").
+- Give realistic time estimates (see the memory note); report progress as results arrive, without spamming.
+- Commits end with the attribution line; push after committing; work on `main`.
+- Never publish or post externally (candidate lists, Zenodo, emails) without explicit permission.
+- `PREREGISTRATION.md` changes go only into Sect. 9, dated, and only with the user's approval. The permission system blocks edits to it unless he allows them.
 
-Predict L_X for a dormant compact object accreting the companion's wind: Bondi-Hoyle-Lyttleton with a radiatively inefficient flow, using wind mass-loss rates for dwarfs vs giants. Cite and verify the formulas from papers, and teach the physics to the user. Compare with the eRASS:3 limits in `data/interim/triage_erass3.csv`. Expect the limits to be too shallow except, perhaps, for black-hole-mass candidates around giants with strong winds. Turn "shallow" into a number. This is in the user's X-ray area, so explain carefully.
+## 3. Environment and gotchas (each one cost time)
 
-### Then: Task 8, the AstroSpectroSB1 a0-vs-a1 consistency check
+- **Platform:** Windows 11, Git Bash or PowerShell, Python 3.14.5, pandas 3.0.5. Run code with `PYTHONPATH=src python -m gaiadc.<module>`; tests with `PYTHONPATH=src python -m pytest -q` (~111 pass).
+- **ESA Gaia archive** (works best): authenticated through `gaiadc.esa_archive` (astroquery). Credentials are in the gitignored `.env` (`GAIA_USER`, `GAIA_PASS`); **never print them**.
+  - Pass `--tap esa` to `dr4_runner fetch` and `vet_dr4`.
+  - The module re-logs in on a 401.
+  - For tables with non-ASCII text (e.g. `bh_two_body_orbit`), use `output_format='csv'`: the VOTable reader fails on them.
+- **ARI mirror** (`gaia.ari.uni-heidelberg.de/tap`): very flaky after DR4 (502/503/timeouts). A query with two LEFT JOINs hung for > 20 min; use separate joins.
+- **IRSA TAP** (2MASS/AllWISE photometry): use the comma-join form with `CONTAINS(POINT(...), CIRCLE(...))`. It drops connections, so `fetch_ir_photometry` now retries and caches per chunk.
+- **pandas 3:** `select_dtypes(include=["str"])` raises. **Left merges with missing matches turn 19-digit IDs into float64 and corrupt them**: use `Int64`. This bug silently lost 17 of 26 BHs once.
+- **Caches** that ignore their inputs: key them on the ID list (as `vet_dr4` does).
+- **The laptop sleeps** and pauses long runs; ask the user to keep it awake.
+- **Background shell jobs:** stopping the wrapper can leave the Python process alive; check with PowerShell `Get-CimInstance Win32_Process`.
+- **Monitors:** filter for milestones only.
+- **DR4 schema facts:**
+  - Orbits use Campbell elements; **Thiele–Innes is empty for Orbital/AstroSpectroSB1**.
+  - `gof`, `significance`, `semi_major_axis(_error)`, `semi_amplitude_primary`.
+  - `nss_two_body_orbit_supp` supersedes main-table rows for the same source (DR4 docs 11.1.3.4).
+  - DR3→DR4 matching: `gaiadr4.dr3_neighbourhood` (99.2% keep the same ID; still match properly).
+  - DR4 spans T4 ≈ 2008 d; DR3 T3 ≈ 1038 d.
+- **DR3 conventions** (still true): `t_periastron` is relative to J2016.0; AstroSpectroSB1 C, H are in **AU**; `corr_vec` is the column-major upper triangle over the fitted parameters (verified).
+- **Data:** in `data/` (gitignored). DR4 pulls are in `data/dr4/`: `neighbourhood.parquet`, `orbits.parquet`, `audit_joined.parquet` (per-source DR3–DR4 z-values), `failure_categories.parquet`, `bh_two_body_orbit.parquet`, `bh_vs_dr3.parquet`, `vetting/`.
+- **Papers:** in `papers/` (gitignored); notes in `papers/REFERENCES.md`. The DPAC DR4 "Astrometric binaries" PDF is `papers/DR4-DPACP-216-astrometric-binaries.pdf`; the DR4 BH paper is A&A aa62927-26 (the user has it).
+- **Private ideas:** `notes/IDEAS.md` (gitignored on purpose: not published). It ranks all follow-ups.
 
-Physics requires a0 sin i ≤ a1 sin i (the photocentre wobble cannot exceed the star's own orbit), with a1 sin i = √(C²+H²) [au] × ϖ [mas]. About 21% of all ASB1 orbits have a ratio > 1.1. Build proper uncertainties (propagate errors, ideally with `corr_vec` from the archive), test whether violations predict refuted labels, and use it as a post-DR4 vetting feature. It is a DR3-only impostor flag that appears unused in the literature; do a quick literature check.
+## 4. Do not redo or claim
 
-### Also pending
+- Do not touch the frozen file, re-litigate the freeze, or re-score DR4 (done and committed).
+- Do not claim the bare "fraction of DR3 orbits confirmed" as new (Arenou+2026).
+- Retracted or failed earlier: "X-ray detection predicts fast rotation"; the IR-excess test. The pre-DR4 period prediction for KIC 3975085 failed.
+- The first vetting-run numbers (9,284 / 138) are void (ID bug); only the 3 Dec final run counts.
 
-1. **(User) Make the repo public before 2 Dec.** Remind him. Checked: no PDFs or secrets tracked; the commit email is visible in history.
-2. **DR4-day dry run on 1 Dec:** fresh clone, install from the lock file, re-verify the frozen SHA-256, run `python -m gaiadc.dr4_runner rehearse`, smoke-test `phase2_xray_test`, and write a one-page checklist.
-3. **On 2 Dec:**
-   - `python -m gaiadc.dr4_runner fetch --tap <DR4 TAP url>`, then `score`. Check the final DR4 column names against `score_dr4.DR4_COLUMNS` (built from the June 2026 draft data model in `data/external/dr4_datamodel/`). Any change is logged in prereg Sect. 9.
-   - Then run `python -m gaiadc.phase2_xray_test`; score the RV predictions per object (report the original and amended files); run the giant/dwarf split (Sect. 9.1); and check KIC 10267850 with DR4 epoch RVs.
-4. **Draft the paper's introduction and methods BEFORE seeing DR4 results.** The user liked this idea, so ask first. Audience: an ApJ/AJ/MNRAS-style paper.
-5. **Right after DR4:** vet the NEW DR4 high-mass-function orbits fast (frozen models + eROSITA + archival RVs + giant-mass correction) and publish a documented vetted list. That is where speed matters.
-6. **Optional:** check whether 2069577481034003456 and 2259381809648968320 (RV-"inconsistent", 6,100–6,700 K) have reliable RVs; update the README for public visitors.
+## 5. Also pending (user actions)
 
-## 7. Things NOT to redo or claim
-
-- Don't re-litigate the freeze or the choice of `tail`; they are done and disclosed.
-- **Retracted:** "X-ray detection predicts fast rotation", from TESS, failed confound checks. Do not reintroduce it as a finding.
-- The IR excess test failed validation; it is not used.
-- UV/SED triage is not novel (Ganguly+2023; An & Gu 2026). **Reuse An & Gu's SED results** rather than rebuilding them.
-- Novelty so far: X-ray constraints on the sample appeared open (only Sbarufatti+2024 with 6 objects). An archival-RV test of the astrometric candidates appeared open (the method precedent is Bashi+2022 for SB1 orbits). Both are based on modest searches; recheck before claiming anything in a paper.
+- Approach a Princeton faculty collaborator; KIC 10267850's spectrum is the concrete ask. Offer to draft a one-page summary and an email.
+- The user rewrites the introduction and methods; then the results, figures and tables are built from `results/`.
+- Optional: freeze DR5 predictions (DR5 ~2030) using the DR3→DR4 calibration.
