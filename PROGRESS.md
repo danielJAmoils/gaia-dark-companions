@@ -5,6 +5,18 @@ and why, and the next steps.
 
 ---
 
+## 2026-12-07 (afternoon, later): reliability map + DPAC BH risk table (gaiadc.bh_reliability; figures/bh_reliability_map)
+- Map (DR3 -> DR4 pairs): fraction physically wrong (|dP/P| > 10% or |da0/a0| > 20%) by P/T3 and significance, e.g.
+  P/T 0.9-1.2: 61% (sig 5-10), 50% (10-20), 26% (20-50), 7% (50-100), 0% (> 100); P/T < 0.5: 21% / 7% / 1% / 0 / 0.
+  Smooth logistic model in log sig, x, x^2, log sig * x. DR3-trained -> UPPER bound for DR4 (SBX: DR4 better).
+- DPAC solid BHs (x4 from the astrometric NSS solution): HIGH risk BH6 (x4 1.47, sig 8.7, P_wrong 0.74), BH23
+  (1.07, 16.4, 0.41), BH5 (0.59, 7.2, 0.39); MODERATE BH24 (1.05, 44.8, 0.19), BH10 (0.91, 35.5, 0.13); BH3 (2.06)
+  and BH15 (1.32, sig 14.7: 0.62 if astrometry alone) are RV-anchored in DPAC's combined fits. All others low (< 6%).
+  Many DPAC quoted M2 errors already exceed the DR3-calibrated f_M scatter (they include M1); the risk is orbit
+  validity, not the error bar on a correct orbit.
+- Candidate 5256805503783961472: NOIRLab Astro Data Archive has no pointed observation (box +/-20"); ESO archive TAP
+  returned 502 (retry). Pending proposals are never public, so "has anyone requested it" cannot be checked.
+
 ## 2026-12-07 (afternoon): FULL-SKY SBX test of DR4 periods (scripts/sbx_dr4_cdn.py --full; 888 + 885 CDN files, 1.8 GB)
 - 3,841 SBX systems; 3,346 DR4 solutions (295 sources superseded by _supp). DR4 astrometric vs SBX, n = 1,583,
   one solution per source, binned on P_SBX / T4 (robust sigma of z_P / frac |z|>3 / frac off by > 10% / median dP/P):
