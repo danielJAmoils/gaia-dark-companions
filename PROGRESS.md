@@ -5,6 +5,25 @@ and why, and the next steps.
 
 ---
 
+## 2026-12-07 (late night): DR4-wide epoch-RV dark test, FULL RUN (5,450 usable; 5,318 with epoch RVs; 1,222 s)
+- 5,235 unique sources fitted (duplicate main-table rows removed). K_obs/K_dark: < 0.3 2.0% (orbit / parallax wrong),
+  0.3-0.7 11.6%, 0.7-1.3 79.1%, 1.3-2 6.6%, > 2 0.7%.
+- INTERPRETATION LIMIT: for giant hosts (89%) a 1-2 Msun MS companion is negligible light -> ratio ~1 regardless.
+  For F/A "dwarf" hosts (dm_ms ~ -1.2, M1 1.5-2.4) the 168 "dark, M2_rv_lo >= 1.3" are consistent with HIERARCHICAL
+  TRIPLES (inner M/K-dwarf pair = few % of the light; median ratio 1.10), the Shahaf+2023 class III / El-Badry+2024
+  contaminant. The test only has teeth for LOW-MASS hosts (M1 <= 1.1), where any stellar companion(s) of >= 1.3 Msun
+  would be bright.
+- Low-mass hosts: 46 fitted, 19 dark-consistent and precise (ratio 0.75-1.25, err < 0.15); 13 with M2_rv >= 1.3.
+  EXTERNAL VALIDATION: 1801110822095134848 = El-Badry+2026 Table 3 confirmed dark companion (their joint M2 ~1.35):
+  ours 1.39 (lo 1.31); 6475655404885617920 = ultramassive WD (Yamaguchi+2024; El-Badry M2,min 1.63): ours 1.49.
+  2828547783337411200 and 3798169910636154368 = Kadlec (Zenodo 24805011, 4 Dec) targets: ALREADY CLAIMED.
+- NEW (not in SIMBAD, web, El-Badry+2024 NS PDF, Shahaf+2023/2024 PDFs, our lists): 4600723410759259264 (G 12.8,
+  P 1640 d, e 0.79, M2_rv 1.78, lo 1.49; had a DR3 orbit), 5870509841674585472 (G 13.3, P 137 d, i 30, 1.58 / 1.30),
+  3091265538355830144 (G 13.2, P 1460 d, 1.56 / 1.26). Also 6882718253283853952 (P 8760 d = 4.4 T4: unreliable) and
+  3495404982901948416 (Muller-Horn MS list; 1.23 / 1.20). NS-range dark-companion CANDIDATES around Sun-like stars;
+  need spectroscopy (single-lined, M1) like El-Badry's.
+- Output: data/dr4/rvscreen/full_fit_dedup.parquet, ns_candidates_lowmass_hosts.csv.
+
 ## 2026-12-07 (night): DR4-wide dark-companion test with Gaia's own epoch RVs (scripts/rv_dark_screen.py, rv_dark_fit.py)
 - Idea: K_obs (fixed-shape fit to VALID DR4 epoch RVs) / K_dark (from a0, i, P, e, plx with zp -0.045): ~1 dark,
   >> 1 luminous (photocentre orbit smaller than the primary's), << 1 wrong astrometric orbit / parallax. Targets the
