@@ -84,3 +84,23 @@ def all_rows_in_cached(table_path: str, columns=None) -> pd.DataFrame:
     """Every row of the region files already cached (an unbiased-by-construction sky subset)."""
     d = CACHE / table_path.replace("/", "__")
     return pd.concat([pd.read_parquet(f, columns=columns) for f in sorted(d.glob("*.parquet"))], ignore_index=True)
+
+
+def fetch_rows_remote(table_path: str, source_ids, columns) -> pd.DataFrame:
+    """Like fetch_rows, but reads ONLY the requested columns of each needed region file over HTTP range requests
+    (fsspec + pyarrow), without downloading whole files. Use for the huge tables (SpuriousSignal ~180 GB,
+    AllSourceRvs ~27 GB). 'source_id' is always read (needed to select rows)."""
+    import fsspec
+    import pyarrow.parquet as pq
+    man = manifest(table_path)
+    reg = region_of(source_ids, man)
+    need = man[man.region.isin(set(r for r in reg if r is not None))]
+    ids = set(np.asarray(source_ids, np.int64).tolist())
+    cols = ["source_id"] + [c for c in columns if c != "source_id"]
+    parts = []
+    for _, r in need.iterrows():
+        with fsspec.open(f"{CDN}/{table_path}/{r.file}", "rb", block_size=2 ** 20) as f:
+            t = pq.ParquetFile(f).read(columns=cols).to_pandas()
+        parts.append(t[t.source_id.isin(ids)])
+    print(f"[cdn-remote] {table_path}: {len(need)} files, {sum(len(p) for p in parts)} rows", flush=True)
+    return pd.concat(parts, ignore_index=True) if parts else pd.DataFrame(columns=cols)

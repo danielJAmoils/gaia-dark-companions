@@ -5,6 +5,22 @@ and why, and the next steps.
 
 ---
 
+## 2026-12-07 (early): second pass on the 3 new >= 5 Msun DR4 giant leads + the GC X-ray giant (CDN range reads)
+- cdn_dr4.fetch_rows_remote: reads only selected columns of DR4 bulk parquet over HTTP range requests (SpuriousSignal
+  ~180 GB and AllSourceRvs ~27 GB in total; ~0.3 s per file header).
+- spurious_signal (definitions read in the DR4 data model: astro_circ_scanangle_freq_offset = shift of the orbit
+  frequency when a K35 scan-angle term is added; small = robust): all four leads pass (offsets <= 1.5e-5 d^-1,
+  circular-orbit log10 FAP -27..-34, ampl35/err 0.5-2; periodogram periods 588/863/1687/1506 d match the orbits).
+- RVS (all_source_rvs): fraction_double_lined = 0 for all. 3124540677225331072: robust RV amplitude 31 km/s vs ~56
+  predicted for a dark companion (K 28). 5256805503783961472: 86 vs ~66 (11/35 transits deblended).
+  3130230478098419584: template Teff 7750 K for a Bp-Rp 4.1 giant -> RVs unreliable (amplitude 214 km/s).
+- PARALLAX ZERO POINT KILLS ">= 5 Msun": plx 0.14-0.24 mas (S/N 7-12). M2 6.2/5.2/5.0 (raw) -> 5.0/4.1/4.4
+  (ZP -0.017, DR3-like) -> 3.3/2.7/3.3 (ZP -0.057, the TENTATIVE value used by Wen+ 2612.04724; no official DR4 ZP
+  verified yet). Statistical plx errors alone give +/-25-40% in M2. None is a robust >= 5 Msun candidate.
+- LESSON (Task A): vet_dr4 used UNCORRECTED DR4 parallaxes; a negative zero point biases every distant candidate's
+  f_M (proportional to plx^-3) UPWARD. Any candidate list must apply a DR4 zero point and propagate plx errors.
+  El-Badry+2026 (DR3 follow-up) flagged the same issue for DR3.
+
 ## 2026-12-06 (late night): a0 vs RV-orbit check for the DPAC BH candidates (DR4 rows via the CDN; exploratory)
 - DR4 nss_two_body_orbit(+_supp) rows for the 55 solid+uncertain candidates read from the CDN (53 region files).
   r = a0 sin i / a1 sin i, a1 sin i from K (semi_amplitude_primary), P, e and the orbit parallax (vet_dr4.luminous_ratio);
