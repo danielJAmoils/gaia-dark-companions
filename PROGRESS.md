@@ -5,6 +5,25 @@ and why, and the next steps.
 
 ---
 
+## 2026-12-07 (morning): KIC 10267850 GALEX; radio census; mass-gap leads with full uncertainties
+- KIC 10267850 (2127900555635640832) GALEX via MAST (astroquery Catalogs 'Galex'): NUV 15.342 +/- 0.003 (0.4"),
+  FUV 19.97 +/- 0.14 (AIS 202 s). Blackbody F-star photosphere (G 11.80, plx 1.187, Teff 6360-7019 K,
+  E(B-V) 0-0.087 SFD; R_FUV 4.89 / R_NUV 7.24 from Yuan+2013, FROM MEMORY, unverified) predicts FUV 18.3-19.6 (an
+  UPPER bound: blackbodies over-predict F-star FUV) and NUV 14.9-15.9 -> NO UV excess. A 1.35 Msun WD (R 0.0033
+  Rsun) gives FUV ~21.2-21.6 at 30 kK and > 23 below 20 kK: only a very hot (>~30-40 kK) young WD would be visible.
+  GALEX does not discriminate WD vs NS (as expected in HANDOFF); a spectrum remains decisive.
+- Radio census (HEASARC NVSS / FIRST / SUMSS; 55 DPAC solid+uncertain BHs, KIC 10267850, 3 leads): no counterpart.
+  One NVSS source (131 mJy) 31" from uncertain 2068093312135791744: unrelated (NVSS error ~1" at that flux; ~1 chance
+  match expected). VLASS / RACS not done (CDS VizieR unreachable). A false alarm on my side: a Cyg X-1 test returned
+  nothing, which I first blamed on CONTAINS; CONTAINS works on all tables (each finds itself), Cyg X-1 is simply not
+  in the NVSS catalogue within 30".
+- Mass-gap leads, Monte Carlo (plx error, zero point N(-0.045, 0.015), a0/P errors, lognormal M1 from m1_cal_lo/hi),
+  dark-companion M2: 5256805503783961472 median 3.7 (95% 2.4-6.2; P(>2.5) 0.96, P(>5) 0.12);
+  3124540677225331072 3.1 (1.9-5.1; 0.79; 0.03); 3130230478098419584 3.7 (1.9-8.1; 0.86; 0.21).
+  Only 5256805503783961472 has RVS consistent with a dark companion (86 vs ~66 km/s; 11/35 transits deblended).
+  Alternative to exclude: a luminous ~3-4 Msun B/A companion (comparable brightness to the giant at ~6 kpc).
+  -> keep as a follow-up target ("mass-gap candidate if dark"), not a result.
+
 ## 2026-12-07 (early): independent code review of the 6 Dec modules -> corrections; DR4 parallax offset
 - Review (fresh agent, read-only checks on the data): core calibration maths, corr_vec alignment, CDN region mapping
   (all level-12 pixels tiled once; 0 of 1.04M rows mis-mapped), X-ray units and ML folds verified correct. Fixed:
