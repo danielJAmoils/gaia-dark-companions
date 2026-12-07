@@ -5,6 +5,23 @@ and why, and the next steps.
 
 ---
 
+## 2026-12-03 (later): vetting of NEW DR4 candidates (gaiadc.vet_dr4; exploratory, phase 2)
+- Bugs fixed during the run: DR3 source_ids corrupted to float64 in a left merge (17/26 DPAC BHs had lost their
+  photometry; preregistered scoring unaffected, its ids are exact integers); giants without an asteroseismic M1 passing;
+  an ESA session expiry (401); IRSA connection drops; null eRASS:3 fields. The first-run numbers are void (files kept in
+  data/dr4/vetting/old_bad_ids/).
+- Final run: 181,791 DR4 orbits with f_M >= 0.2 (main + supp). Stage 2 (dwarfs m2_dark >= 1.3, giants f_M >= 0.4):
+  51,652. Pass (Simon cut + not luminous + calibrated M1): 25,368; m2_cal >= 1.4: 20,933 (3-5 Msun 320, >= 5 Msun 31).
+  X-ray: 169 detections among 12,060 covered.
+- VALIDATION against DPAC gaiadr4.bh_two_body_orbit: solid BHs 20/25 pass, all at m2_cal >= 3 (misses: BH3, BH15, BH17
+  are giants outside the APOKASC coverage; BH5, BH6 have significance < 10). Uncertain 1/24 pass; refuted 9/66 pass (mostly
+  "bad bootstrap" refutations, a test we lack). At m2_cal >= 5: 31 pass, 28 of them in DPAC's table.
+- NEW (not in DPAC's table) >= 5 Msun, all giants with calibrated M1 (20% systematic): 5256805503783961472 (P 856 d,
+  M2 6.2), 3124540677225331072 (590 d, 5.2), 3130230478098419584 (1694 d, 5.0). Plus 318 at 3-5 Msun (297 giants).
+  LEADS, not discoveries.
+- Needed for a publishable list (second pass): bootstrap_probability / spurious_signal; drop P near the DR4 span; a
+  hidden-triple test (all_source_rvs.fraction_double_lined, a0/a1 for AstroSpectroSB1); M1 for luminous giants.
+
 ## 2026-12-03 (~13:20 UTC): FINAL PREREGISTERED DR4 RESULT committed (results/dr4_scoring.json, results/dr4_outcomes.csv)
 - SHA-256: dr4_scoring.json e693728d96cf850fcf76c5b7b49f2fc38a4e40b00467e41536bbcd86bbad83aa;
   dr4_outcomes.csv e286ac1eafcafd0cba0d31f95432ecdebfb41ef18d10ab10ee636b5ffa2c99e0. n_boot = 2000.
