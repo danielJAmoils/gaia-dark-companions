@@ -5,6 +5,24 @@ and why, and the next steps.
 
 ---
 
+## 2026-12-07 (night): DR4-wide dark-companion test with Gaia's own epoch RVs (scripts/rv_dark_screen.py, rv_dark_fit.py)
+- Idea: K_obs (fixed-shape fit to VALID DR4 epoch RVs) / K_dark (from a0, i, P, e, plx with zp -0.045): ~1 dark,
+  >> 1 luminous (photocentre orbit smaller than the primary's), << 1 wrong astrometric orbit / parallax. Targets the
+  NS / mass-gap range that DPAC's M2,min > 2 M1 cut discards because of luminous companions.
+- Sample: vet_dr4 Orbital, significance >= 10, m2_cal >= 1.2, G < 15: 16,355; AllSourceRvs rows 16,223 (1,652 CDN
+  files, column range reads); usable (>= 10 robust transits, mean error < K_dark/2): 5,450.
+- SUMMARY-STATISTIC screen (rv_amplitude_robust / 2 K_dark) FAILED validation: solid BHs BH18 5.3, BH8 7.9, BH16 3.6,
+  BH1 1.9 (faint stars' summaries are dominated by invalid transits). Not used.
+- EPOCH-FIT validation (rv_dark_fit.py; 37 known systems in 21 s; 160 AstroSpectroSB1 in 97 s):
+  * BH2 0.99 +/- 0.03; BH17 0.81 +/- 0.11; BH1 0.62 +/- 0.15 (true ~0.97: noisy RVs can bias K low);
+  * all 6 testable DPAC "inconsistent with RV" refutations give 0.02-0.14 (test reproduces DPAC's refutations);
+  * faint stars (G >~ 14.2: BH8, BH14, BH16, BH18, BH22) have 0-2 valid epoch RVs -> untestable; usable to G ~13.8;
+  * KIC 3975085 (vbroad 203 km/s) fails (fast rotators: exclude);
+  * luminous leg: 160 DR4 AstroSpectroSB1 (sig > 30, plx > 0.5) in bins of catalogue r = a0/a1: measured ratio
+    2.38 / 1.61 / 1.22 / 1.04 vs expected 2.33 / 1.58 / 1.18 / 1.01; K_fit / K_catalogue = 1.000 (median); scatter
+    of ratio_obs/(1/r) 2.8%. (Not independent of DPAC's K, which uses the same RVs; validates fitting + ratio logic.)
+- Full run on the 5,450 usable candidates started.
+
 ## 2026-12-07 (evening, later): XP / empirical colour test for the hidden-pair impostor (5256805503783961472)
 - GaiaXPy 3.0.0 installed (user approved; supports DR4). DR4 XpContinuousMeanSpectrum coefficients (CDN row-group read,
   6 s) -> calibrated spectrum 336-1020 nm (data/dr4/xray/lead856_xp_spectrum.csv).
