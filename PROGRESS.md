@@ -5,6 +5,23 @@ and why, and the next steps.
 
 ---
 
+## 2026-12-06 (late night): acceleration idea TESTED -> weak; Gaia CDN targeted reads (gaiadc.cdn_dr4)
+- gaiadc.cdn_dr4: reads only the DR4 bulk parquet files (Gaia CDN) that contain given source_ids. Region names = base
+  pixel (0-9AB) + base-4 nested HEALPix digits (adaptive level 2-6); verified on region 0010 (500/500 ids map back).
+  Works while ESA TAP / DataLink return 503 and ARI queues. 164 NssTwoBodyOrbit files (360 MB) cached.
+- The user asked whether ranking BH26 9th means anything. It does not, by itself: ALL 8 sources ranked above BH26 by
+  the M2_min bound are ORDINARY binaries in DR4 (f_M 0.01-0.21; #1 "M2_min 16" = Orbital P 446 d, e 0.91, f_M 0.05;
+  the bound is fooled by orbits SHORTER than T3 with high eccentricity). Top-200: f_M > 0.5 for 3.1% vs 0.1% in a
+  50,173-source control from the same sky regions (~30x enrichment), but f_M > 3 only BH26 (1/193 vs 0/50,173).
+- Base rate: among 50,366 DR3 acceleration sources with DR4 orbits (cached regions, ~15% of the catalogue) exactly one
+  (BH26) has a BH-like f_M -> consistent with Nagarajan+2025 (~1 per catalogue).
+- ML feasibility (scripts/accel_ml_feasibility.py; HistGBR, 5-fold GroupKFold by sky region): DR3 acceleration features
+  -> log f_M(DR4): R2 0.47, robust residual 0.33 dex; [q05,q95] coverage 0.88 (target 0.90). BH26 predicted log f_M
+  -0.84 vs true 0.88 (rank 83 by prediction, 501 by q05) -> worse than the physics bound. Top-20 predicted: 0 with
+  f_M > 0.5.
+- VERDICT: acceleration-based BH discovery is not promising (rare objects + factor-2 predictions + extremes missed).
+  Deprioritised. The CDN reader and the DR3-accel -> DR4 pairs remain useful (e.g. as a DR4 reliability sample).
+
 ## 2026-12-06 (night): acceleration-solution idea, step 0 (exploratory)
 - Correction (checked in data/dr4/bh_vs_dr3.parquet): of the 26 solid DR4 BHs only BH26 had a DR3 ACCELERATION
   solution (Acceleration9); 23/26 had DR3 RUWE > 1.4 without any NSS solution.
