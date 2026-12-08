@@ -5,6 +5,23 @@ and why, and the next steps.
 
 ---
 
+## 2026-12-08: ESA DataLink back -> epoch-astrometry fitter VALIDATED; profile likelihood for at-risk BHs; showcase figure
+- Archive status 8 Dec: ESA TAP 200, ESA data server 200 (anonymous CSV), ARI 200, ESO 307 (https redirect), CDS down.
+- scripts/dl_epoch_astrometry.py: plain-HTTP CSV DataLink download (astroquery authenticated route hung; VOTable +
+  DATA_STRUCTURE gave HTTP 500); CCD arrays "(v1, ...)" parsed to 2-D columns. Column names match the DR4 data model.
+- VALIDATION (blind period search, gaiadc.epoch_fit) vs DPAC NSS: BH1 P 185.29 vs 185.33, a0 2.733 vs 2.696, e 0.52 vs
+  0.47, i 128.9 vs 125.6; BH2 1277.7 vs 1276.9, a0 3.681 vs 3.689, e 0.518 vs 0.520, i 34.5 vs 34.6; BH3 4200 +/- 123
+  vs 4143 +/- 96, a0 27.20 vs 26.89, e 0.729 vs 0.726, i 110.5 vs 110.5. All |z| < 0.9. High-risk BH6/BH23/BH5 also
+  reproduced (|z| < 0.6).
+- Profile likelihood in period (epoch_fit.profile_period_fm; scripts/profile_bh_epoch.py; Delta chi2 < 4 with fit
+  jitter): BH6 (P/T 1.56) P 2460-3700 d, f_M 8.0-15.0 (formal 9.7 +/- 1.5: the period degeneracy allows ~50% higher
+  f_M; still a BH); BH23 P 1990-2330, f_M 7.0-8.2 (its large formal error is parallax-driven); BH5 well constrained
+  (coarse grid). BH3: astrometry-only best P 4200 d; at the RV-anchored 4400 d Delta chi2 = 2.3 (consistent). Along
+  the profile, P +4.8% -> a0 +3.7% -> f_M +2%: d ln a0 / d ln P = 0.78, the same Kepler-like degeneracy measured
+  statistically from DR3 -> DR4 (0.72-0.79).
+- figures/rv_dark_showcase: (a) El-Badry's 1801110822095134848 (K 17.7 vs K_dark 17.8), (b) new 4600723410759259264
+  (ratio 1.20 +/- 0.18, M2 1.78), (c) validation on 160 luminous + 15 known dark.
+
 ## 2026-12-07 (early morning): epoch-RV dark test without the summary gate (scripts/rv_dark_fit.py on 10,988 more)
 - 435,095 epoch-RV rows for 10,979 sources in 1,401 s; 6,879 more with >= 8 valid RVs -> 12,114 fitted in total
   (data/dr4/rvscreen/all_fit.parquet). Ratio < 0.3: 1.4%; 0.7-1.3: 59%; > 1.3: 29% (fainter, noisier additions).

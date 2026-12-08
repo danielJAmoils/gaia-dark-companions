@@ -308,3 +308,34 @@ def clip_outliers(d: EpochData, fit: OrbitFit, nsig: float = 5.0) -> EpochData:
     sig = np.sqrt(d.sigma ** 2 + fit.jitter ** 2)
     r = (d.w - design(d, fit.P, fit.e, fit.T0) @ fit.lin) / sig
     return d.subset(np.abs(r) < nsig)
+
+
+def profile_period_fm(d: EpochData, fit: OrbitFit, P_grid) -> "pd.DataFrame":
+    """Profile likelihood on an explicit grid of fixed periods: for each P re-optimise e, T0 and the 9 linear
+    parameters (several T0 starts), and return chi2 together with the mass function, a0 and parallax of the best
+    solution, so the range of f_M allowed by the data (not just the formal error) can be read off."""
+    import pandas as pd
+    from scipy.optimize import least_squares
+    sig = np.sqrt(d.sigma ** 2 + fit.jitter ** 2)
+    rows = []
+    for P in np.asarray(P_grid, float):
+        def r(x):
+            e = np.clip(x[0], 0, 0.995)
+            return (d.w - design(d, P, e, x[1]) @ x[2:]) / sig
+        best = None
+        for dT in (0.0, 0.2, 0.4, 0.6, 0.8):
+            for e0 in (0.2, 0.5, max(min(fit.e, 0.95), 0.01)):
+                T0s = fit.T0 + dT * P
+                lin, _, _ = linear_solve(d, P, e0, T0s, sig)
+                x0 = np.concatenate([[e0, T0s], lin])
+                lo = np.full(11, -np.inf); hi = np.full(11, np.inf); lo[0], hi[0] = 0, 0.99
+                rr = least_squares(r, x0, bounds=(lo, hi), x_scale="jac", max_nfev=3000)
+                if best is None or rr.cost < best.cost:
+                    best = rr
+        x = best.x
+        A, B, F, G = x[2 + 5:2 + 9]
+        plx = x[2 + 2]
+        a0 = float(semimajor_axis_from_ti(A, B, F, G))
+        rows.append(dict(P=P, chi2=2 * best.cost, e=float(x[0]), a0=a0, plx=float(plx),
+                         fm=float(astrometric_mass_function(a0, plx, P))))
+    return pd.DataFrame(rows)
